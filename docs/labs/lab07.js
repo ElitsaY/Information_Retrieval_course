@@ -283,46 +283,7 @@ function topList(scores, J, k, mark) {
 }
 const mline = (run, J) => `AP ${f3(averagePrecision(run, J))} · P@10 ${f3(run.slice(0, 10).filter(d => (J[d] ?? 0) >= 1).length / 10)}`;
 
-/* ---------- Part IV: pseudo-relevance feedback on Cranfield ---------- */
-function initPrf() {
-  const sel = document.getElementById('pf-sel'), K = document.getElementById('pf-k'), M = document.getElementById('pf-m'), terms = document.getElementById('pf-terms'), lists = document.getElementById('pf-lists');
-  fillQuerySelect(sel, 0);
-  let cands = [], on = new Set(), top = [];
-  function recompute() {
-    const i = +sel.value, k = +K.value, m = +M.value;
-    document.getElementById('pf-k-val').textContent = k; document.getElementById('pf-m-val').textContent = m;
-    ({ top, cands } = prfCandidates(C.queries[i], k));
-    on = new Set(cands.slice(0, m).map(c => c[0]));
-    render();
-  }
-  function render() {
-    const i = +sel.value, q = C.queries[i], J = C.qrels[String(i + 1)], m = +M.value;
-    const shown = cands.slice(0, Math.max(10, m));
-    terms.innerHTML = `<span class="qe-g">feedback: docs ${top.map(t => C.ids[t]).join(', ')} · candidate terms by mean TF-IDF</span>` + shown.map(([w, s], j) => `<button type="button" class="qe-t${on.has(w) ? ' on' : ''}" data-t="${esc(w)}">${j < m ? '' : '+ '}${esc(w)} <small>${f3(s)}</small></button>`).join('');
-    terms.querySelectorAll('.qe-t').forEach(b => b.addEventListener('click', () => { const w = b.dataset.t; on.has(w) ? on.delete(w) : on.add(w); render(); }));
-    const add = shown.map(c => c[0]).filter(w => on.has(w)), eq = expandQuery(q, add);
-    const s0 = bm25Scores(q), s1 = bm25Scores(eq), r0 = runOf(s0), r1 = runOf(s1), t0 = new Set(r0.slice(0, 10));
-    lists.innerHTML = `<div><p class="al-h">BM25 <span>${mline(r0, J)}</span></p>${topList(s0, J, 10)}</div>` +
-      `<div><p class="al-h">BM25 + PRF <span>${mline(r1, J)}</span></p><p class="rr-note pf-eq">+ ${add.length ? add.map(esc).join(' ') : '(no terms)'}</p>${topList(s1, J, 10, d => !t0.has(d))}</div>`;
-  }
-  sel.addEventListener('change', recompute);
-  [K, M].forEach(s => s.addEventListener('input', recompute));
-  document.getElementById('pf-all').addEventListener('click', () => {
-    const out = document.getElementById('pf-all-out'), k = +K.value, m = +M.value;
-    out.innerHTML = '<p class="note">Computing…</p>';
-    setTimeout(() => {
-      const base = evaluateSystem(q => bm25Scores(q)), prf = evaluateSystem(prfScoreFn(k, m));
-      const up = prf.per.MAP.filter((v, i) => v > base.per.MAP[i] + 1e-9).length, down = prf.per.MAP.filter((v, i) => v < base.per.MAP[i] - 1e-9).length;
-      out.innerHTML = `<div class="table-wrap"><table class="summary sc-small rr-num"><thead><tr><th>\\(k = ${k}\\), \\(m = ${m}\\)</th>${MEASURES.map(([n]) => `<th>${n}</th>`).join('')}</tr></thead><tbody>` +
-        [['BM25', base], ['BM25 + PRF', prf]].map(([n, r]) => `<tr><td><b>${n}</b></td>${MEASURES.map(([mm]) => `<td class="${r === prf && prf.agg[mm] > base.agg[mm] ? 'hit' : ''}">${f4(r.agg[mm])}</td>`).join('')}</tr>`).join('') + '</tbody></table></div>' +
-        `<p>Per query (AP): PRF <b>helps ${up}</b>, <b>hurts ${down}</b>, leaves ${225 - up - down} unchanged.</p>`;
-      mathIn(out);
-    }, 30);
-  });
-  recompute();
-}
-
-/* ---------- Part V: bigram playground ---------- */
+/* ---------- Part VI: bigram playground ---------- */
 function initBigram() {
   const T = document.getElementById('bg-train'), X = document.getElementById('bg-test'), mat = document.getElementById('bg-mat'), out = document.getElementById('bg-out'), Bs = document.getElementById('bg-beta');
   T.value = 'I am Sam\nSam I am\nSam I like\nSam I do like\ndo I like Sam';
@@ -354,7 +315,7 @@ function initBigram() {
   render();
 }
 
-/* ---------- Part V: generate from Emma ---------- */
+/* ---------- Part VI: generate from Emma ---------- */
 function initEmma() {
   if (typeof EMMA === 'undefined') return;
   const idx = new Map(EMMA.v.map((w, i) => [w, i])), start = document.getElementById('em-start'), out = document.getElementById('em-out'), nx = document.getElementById('em-next');
@@ -381,7 +342,7 @@ function initEmma() {
   render();
 }
 
-/* ---------- Part VI: Good–Turing ---------- */
+/* ---------- Part VII: Good–Turing ---------- */
 function initGoodTuring() {
   const inp = document.getElementById('gt-in'), out = document.getElementById('gt-out');
   const P = { fish: ['Fishing', 'carp:10, perch:3, whitefish:2, trout:1, salmon:1, eel:1'], afterI: ['After "I"', 'am:2, like:2, do:1'] };
@@ -402,7 +363,7 @@ function initGoodTuring() {
   render();
 }
 
-/* ---------- Part VIII: query likelihood on a toy collection ---------- */
+/* ---------- Part IX: query likelihood on a toy collection ---------- */
 function initQlToy() {
   const Q = document.getElementById('ql-q'), L = document.getElementById('ql-l'), box = document.getElementById('ql-docs'), out = document.getElementById('ql-out');
   const D = ['wing wing drag flow', 'wing wing flow', 'boundary layer flow over a flat plate', 'drag of a heated cylinder'];
@@ -422,7 +383,7 @@ function initQlToy() {
     const order = rows.slice().sort((a, b) => b.lp - a.lp || a.i - b.i), rank = new Map(order.map((r, k) => [r.i, k + 1]));
     out.innerHTML = `<div class="table-wrap"><table class="summary sc-small rr-num ql-table"><thead><tr><th>doc</th>${q.map(w => `<th>P(${esc(w)} | d)</th>`).join('')}<th>\\(\\log P(q \\mid d)\\)</th><th>\\(P(q \\mid d)\\)</th><th>rank</th></tr></thead><tbody>` +
       rows.map(r => `<tr class="${rank.get(r.i) === 1 && isFinite(r.lp) ? 'top' : ''}"><td><b>d${r.i + 1}</b></td>${r.cells.map(c => `<td class="${c.p === 0 ? 'z' : ''}"><span class="ql-f">${lam < 1 ? `${+(1 - lam).toFixed(2)}·${c.tf}/${c.n}` : ''}${lam > 0 && lam < 1 ? ' + ' : ''}${lam > 0 ? `${+lam.toFixed(2)}·${cc.get(c.w) || 0}/${CL}` : ''}</span> = ${f4(c.p)}</td>`).join('')}<td>${isFinite(r.lp) ? f3(r.lp) : '−∞'}</td><td>${isFinite(r.lp) ? Math.exp(r.lp).toPrecision(3) : '0'}</td><td>${isFinite(r.lp) ? rank.get(r.i) : '–'}</td></tr>`).join('') + '</tbody></table></div>' +
-      `<p class="note">Each cell: \\((1-\\lambda)\\cdot tf/|d| + \\lambda \\cdot tf_C/|C|\\), with \\(|C| = ${CL}\\) tokens. ${lam === 0 ? '❗ At \\(\\lambda = 0\\) this is plain maximum likelihood: a document missing any query word gets probability 0.' : q.some(w => !cc.get(w)) ? '❗ A query word that occurs in no document still gets probability 0 everywhere: smoothing with the collection cannot help (see Part IX).' : 'Every document now has a non-zero probability.'}</p>`;
+      `<p class="note">Each cell: \\((1-\\lambda)\\cdot tf/|d| + \\lambda \\cdot tf_C/|C|\\), with \\(|C| = ${CL}\\) tokens. ${lam === 0 ? '❗ At \\(\\lambda = 0\\) this is plain maximum likelihood: a document missing any query word gets probability 0.' : q.some(w => !cc.get(w)) ? '❗ A query word that occurs in no document still gets probability 0 everywhere: smoothing with the collection cannot help (see Part X).' : 'Every document now has a non-zero probability.'}</p>`;
     mathIn(out);
   }
   [Q, ...inputs].forEach(x => x.addEventListener('input', render));
@@ -430,7 +391,7 @@ function initQlToy() {
   render();
 }
 
-/* ---------- Part IX: query likelihood vs BM25 on Cranfield ---------- */
+/* ---------- Part X: query likelihood vs BM25 on Cranfield ---------- */
 function initQlCran() {
   const sel = document.getElementById('qc-sel'), L = document.getElementById('qc-l'), lists = document.getElementById('qc-lists'), svg = document.getElementById('qc-svg'), out = document.getElementById('qc-out'), table = document.getElementById('qc-table');
   fillQuerySelect(sel, 0);
@@ -485,7 +446,6 @@ document.addEventListener('DOMContentLoaded', () => {
   initHero();
   initRocchio2D();
   initRocchioWords();
-  if (C) initPrf();
   initBigram();
   initEmma();
   initGoodTuring();

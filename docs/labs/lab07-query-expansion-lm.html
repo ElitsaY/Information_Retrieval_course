@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lab 07 — Query Expansion, Relevance Feedback and Language Models | Class Notes</title>
-<meta name="description" content="Interactive notes on vocabulary mismatch, query expansion and query drift, relevance feedback and Rocchio, pseudo-relevance feedback, n-gram language models, perplexity and smoothing, and query-likelihood retrieval with Jelinek–Mercer smoothing on Cranfield.">
+<meta name="description" content="Interactive notes on vocabulary mismatch, query expansion and query drift, relevance feedback and Rocchio, pseudo-relevance feedback, end-to-end search engines (Elasticsearch), n-gram language models, perplexity and smoothing, and query-likelihood retrieval with Jelinek–Mercer smoothing on Cranfield.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
@@ -74,36 +74,6 @@
 
   <!-- work-in-progress notice: remove from a lab once it is finished -->
   <div class="wip-note" role="note"><span class="wip-tag">Work in progress</span> These notes are still being written and reviewed: content may change, and some parts may still contain mistakes.</div>
-
-  <!-- ===== OVERVIEW ===== -->
-  <section class="block" id="overview">
-    <h2 class="section-title">Overview of the lab</h2>
-    <p class="section-lede">Up to now our retrieval systems assumed that the query already contains the right words. But users often describe the same concept differently from the documents they want: the query <b>car repair</b>, the relevant document <b>automobile maintenance</b>. This is the <b>vocabulary mismatch problem</b>. Two classical ways to address it: <b>improve the query</b> (query expansion, relevance feedback), or <b>model how likely a document is to generate the query</b> (language-model retrieval).</p>
-    <ol class="concept-list" style="margin-top:1.2rem;">
-      <li><a href="#mismatch">The vocabulary mismatch problem</a>.</li>
-      <li><a href="#qe">Query expansion</a>, and how it fails: query drift.</li>
-      <li><a href="#rf">Relevance feedback and Rocchio</a>.</li>
-      <li><a href="#prf">Pseudo-relevance feedback</a>, live on Cranfield.</li>
-      <li><a href="#lm">Language models</a>: n-grams, maximum likelihood, perplexity.</li>
-      <li><a href="#smooth">Smoothing n-gram models</a>: Laplace, Good–Turing, backoff and interpolation.</li>
-      <li><a href="#ql">Language models for retrieval</a>: query likelihood.</li>
-      <li><a href="#zero">The zero-probability problem</a>: collection models and Jelinek–Mercer smoothing.</li>
-      <li><a href="#cran">Query likelihood on Cranfield</a>.</li>
-      <li><a href="#compare">Comparing the retrieval paradigms</a>, and the <a href="#dense">bridge to dense retrieval and RAG</a>.</li>
-      <li><a href="#summary">Summary</a>, and optional exercises.</li>
-    </ol>
-    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.6rem;">Learning objectives</h3>
-    <p class="section-lede">By the end you should be able to explain:</p>
-    <ul class="concept-list">
-      <li>what vocabulary mismatch is, and the difference between query expansion and relevance feedback;</li>
-      <li>explicit vs pseudo-relevance feedback, and the intuition behind the Rocchio algorithm;</li>
-      <li>why query expansion can help and also hurt;</li>
-      <li>what a language model is, how n-gram probabilities are estimated, and how perplexity evaluates them;</li>
-      <li>the query-likelihood view of retrieval, and the difference between document and collection language models;</li>
-      <li>why smoothing is necessary;</li>
-      <li>how classical query expansion connects to modern retrieval, dense retrieval and RAG.</li>
-    </ul>
-  </section>
 
   <!-- ===== PART I: VOCABULARY MISMATCH ===== -->
   <section class="block algo-section ids" id="mismatch">
@@ -224,44 +194,38 @@
     </div>
 
     <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">What do \(\alpha\), \(\beta\) and \(\gamma\) give us?</h3>
-    <ul class="concept-list">
-      <li><b>\(\alpha\) keeps the original query.</b> It controls how much of what the user typed survives. A large \(\alpha\) keeps the new query close to the original and protects against drift; \(\alpha = 0\) throws the original query away.</li>
-      <li><b>\(\beta\) pulls toward the relevant documents.</b> A larger \(\beta\) moves the query further toward the relevant centroid and brings in more of their terms: more expansion, usually higher recall.</li>
-      <li><b>\(\gamma\) pushes away from the non-relevant documents.</b> It is usually small (\(\gamma &lt; \beta\)): relevant documents resemble each other, while non-relevant documents are "all the rest" and point in many directions, so their centroid is a weaker signal. Terms that end up with a negative weight are set to 0.</li>
-      <li><b>\(\beta = \gamma = 0\)</b> gives back the original query: no feedback at all.</li>
-      <li><b>Only the ratios matter.</b> Multiplying \(\alpha\), \(\beta\) and \(\gamma\) by the same number makes \(\vec{q}_{new}\) longer or shorter but keeps its direction, so the cosine ranking does not change.</li>
-    </ul>
-    <p class="section-lede" style="margin-top:1rem;">Move the sliders in "Try it: Rocchio in two dimensions" below to see each effect.</p>
-
-    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">A worked example</h3>
-    <p class="section-lede">Two terms, <i>machine</i> and <i>learning</i>, so every vector is (machine, learning). Take \(\alpha = 1\), \(\beta = 0.75\), \(\gamma = 0.25\).</p>
     <div class="qd-row rx-row">
-      <ol class="concept-list steps">
-        <li><b>Original query</b>: \(\vec{q} = (1, 0)\), only <i>machine</i>.</li>
-        <li><b>Relevant documents</b>: \(\vec{d}_1 = (1, 1)\) and \(\vec{d}_2 = (2, 1)\). Their centroid: \(\big((1, 1) + (2, 1)\big) / 2 = (1.5, 1)\).</li>
-        <li><b>Non-relevant document</b>: \(\vec{d}_3 = (0, 2)\).</li>
-        <li><b>Relevant part</b>: \(0.75 \times (1.5, 1) = (1.125, 0.75)\). <b>Non-relevant part</b>: \(0.25 \times (0, 2) = (0, 0.5)\).</li>
-        <li><b>New query</b>: \(\vec{q}_{new} = (1, 0) + (1.125, 0.75) - (0, 0.5) = (2.125, 0.25)\).</li>
-      </ol>
-      <svg class="ml-plot rx-plot" viewBox="0 0 300 252" role="img" aria-label="The query (1, 0) moves to (2.125, 0.25), toward the relevant documents d1 and d2 and away from d3">
-        <defs>
-          <marker id="rx-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="rx-ahf"/></marker>
-          <marker id="rx-ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="rx-ahf2"/></marker>
-        </defs>
-        <line class="axis" x1="40" y1="220" x2="285" y2="220"/><line class="axis" x1="40" y1="220" x2="40" y2="20"/>
-        <text class="tick" x="285" y="212" text-anchor="end">machine</text>
-        <text class="tick" x="14" y="120" text-anchor="middle" transform="rotate(-90 14 120)">learning</text>
-        <text class="tick" x="140" y="236" text-anchor="middle">1</text><text class="tick" x="240" y="236" text-anchor="middle">2</text>
-        <text class="tick" x="32" y="134" text-anchor="end">1</text><text class="tick" x="32" y="44" text-anchor="end">2</text>
-        <circle class="rx-cen" cx="190" cy="130" r="7"/><text class="rx-l r rx-small" x="190" y="113" text-anchor="middle">centroid</text>
-        <circle class="rx-d r" cx="140" cy="130" r="6"/><text class="rx-l r" x="128" y="134" text-anchor="end">d<tspan dy="4" font-size="11">1</tspan></text>
-        <circle class="rx-d r" cx="240" cy="130" r="6"/><text class="rx-l r" x="252" y="134">d<tspan dy="4" font-size="11">2</tspan></text>
-        <circle class="rx-d n" cx="40" cy="40" r="6"/><text class="rx-l n" x="52" y="44">d<tspan dy="4" font-size="11">3</tspan></text>
-        <line class="rx-q" x1="40" y1="220" x2="137" y2="220" marker-end="url(#rx-ah)"/><text class="rx-l q" x="88" y="240" text-anchor="middle">q</text>
-        <line class="rx-qn" x1="40" y1="220" x2="250" y2="198" marker-end="url(#rx-ah2)"/><text class="rx-l qn" x="256" y="190">q<tspan dy="3" font-size="10">new</tspan></text>
-      </svg>
+      <ul class="concept-list">
+        <li><b>\(\alpha\) keeps the original query.</b> It controls how much of what the user typed survives. A large \(\alpha\) keeps the new query close to the original and protects against drift; \(\alpha = 0\) throws the original query away.</li>
+        <li><b>\(\beta\) pulls toward the relevant documents.</b> A larger \(\beta\) moves the query further toward the relevant centroid and brings in more of their terms: more expansion, usually higher recall.</li>
+        <li><b>\(\gamma\) pushes away from the non-relevant documents.</b> It is usually small (\(\gamma &lt; \beta\)): relevant documents resemble each other, while non-relevant documents are "all the rest" and point in many directions, so their centroid is a weaker signal. Terms that end up with a negative weight are set to 0.</li>
+      </ul>
+      <figure class="rx-fig">
+        <svg class="ml-plot" viewBox="0 -14 320 270" role="img" aria-label="Vector sum: start from alpha times the old query, add beta times the relevant centroid, subtract gamma times the non-relevant centroid; the new query turns toward the relevant documents">
+          <defs><marker id="gw-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="gw-fa"/></marker><marker id="gw-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="gw-fb"/></marker><marker id="gw-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="gw-fg"/></marker><marker id="gw-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="gw-fn"/></marker></defs>
+          <line class="axis" x1="35" y1="230" x2="312" y2="230"/><line class="axis" x1="35" y1="230" x2="35" y2="-6"/>
+          <text class="tick" x="312" y="248" text-anchor="end">term 1</text>
+          <text class="tick" x="20" y="112" text-anchor="middle" transform="rotate(-90 20 112)">term 2</text>
+          <ellipse class="gw-cl r" cx="130" cy="60" rx="46" ry="34"/><ellipse class="gw-cl n" cx="266" cy="168" rx="38" ry="32"/>
+          <circle class="rx-d r" cx="108" cy="48" r="5"/><circle class="rx-d r" cx="132" cy="38" r="5"/><circle class="rx-d r" cx="150" cy="58" r="5"/><circle class="rx-d r" cx="118" cy="72" r="5"/><circle class="rx-d r" cx="146" cy="78" r="5"/><circle class="rx-d n" cx="250" cy="160" r="5"/><circle class="rx-d n" cx="272" cy="150" r="5"/><circle class="rx-d n" cx="284" cy="174" r="5"/><circle class="rx-d n" cx="258" cy="186" r="5"/>
+          <text class="rx-l r" x="104" y="16" text-anchor="middle">relevant</text>
+          <text class="rx-l n" x="266" y="126" text-anchor="middle">non-relevant</text>
+          <line class="gw-cn" x1="35" y1="230" x2="262" y2="171" marker-end="url(#gw-g)"/>
+          <text class="gw-l g" x="196" y="207">c<tspan dy="4" font-size="10">nr</tspan></text>
+          <line class="gw-a" x1="35" y1="230" x2="185" y2="150" marker-end="url(#gw-a)"/>
+          <line class="gw-b" x1="185" y1="150" x2="256.25" y2="22.5" marker-end="url(#gw-b)"/>
+          <line class="gw-g" x1="256.25" y1="22.5" x2="198.75" y2="37.5" marker-end="url(#gw-g)"/>
+          <line class="gw-n" x1="35" y1="230" x2="198.75" y2="37.5" marker-end="url(#gw-n)"/>
+          <text class="gw-l a" x="140" y="196">αq<tspan dy="4" font-size="10">old</tspan></text>
+          <text class="gw-l b" x="230" y="100">+βc<tspan dy="4" font-size="10">r</tspan></text>
+          <text class="gw-l g" x="222" y="10">−γc<tspan dy="4" font-size="10">nr</tspan></text>
+          <text class="gw-l n" x="108" y="130" text-anchor="end">q<tspan dy="4" font-size="10">new</tspan></text>
+        </svg>
+        <figcaption>Start from \(\alpha\vec{q}_{old}\), add \(\beta\vec{c}_r\), subtract \(\gamma\vec{c}_{nr}\) (\(\vec{c}_r\), \(\vec{c}_{nr}\): the two centroids). The query turns toward the relevant documents.</figcaption>
+        <p class="rx-note">Subtracting a vector is equivalent to adding a vector pointing in the opposite direction: \(\vec{a} - \gamma\vec{c}_{nr} = \vec{a} + (-\gamma\vec{c}_{nr})\). This is why the red arrow \(-\gamma\vec{c}_{nr}\) points away from the non-relevant documents.</p>
+      </figure>
     </div>
-    <p class="section-lede" style="margin-top:1rem;">Result: <i>machine</i> gets a stronger weight (1 → 2.125), and <i>learning</i>, which was not in the query, now has weight 0.25.</p>
+
     <h4 style="margin:1.4rem 0 0.4rem;">Try it: Rocchio in two dimensions</h4>
     <p class="section-lede">The outline's example: query \([1.0, 0.0]\), relevant centroid \([0.6, 0.8]\), non-relevant centroid \([0.1, 0.9]\). <b>Click a document</b> to cycle it through relevant → non-relevant → unjudged. The dashed arrow is the new query; the list ranks the documents by cosine similarity before and after.</p>
     <div class="playground">
@@ -278,13 +242,18 @@
     <p class="caption-note">💡 \(\alpha = 1\), \(\beta = 0.75\), \(\gamma = 0.15\) are the values suggested in Manning, Raghavan &amp; Schütze's <i>Introduction to Information Retrieval</i> (§9.1.1).</p>
 
     <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">The relevance feedback loop</h3>
-    <ol class="concept-list steps">
-      <li>Retrieve results for the initial query.</li>
-      <li>The user marks relevant and non-relevant documents.</li>
-      <li>Compute the centroids of the relevant and of the non-relevant documents.</li>
-      <li>Update the query with Rocchio.</li>
-      <li>Rank the documents again with the new query.</li>
-    </ol>
+    <div class="rl-flow" role="list" aria-label="The relevance feedback loop: step 1 once, then steps 2 to 5 repeat">
+      <div class="rl-step entry" role="listitem" style="grid-area: s1;"><span class="rl-n">1</span>Retrieve results for the initial query.</div>
+      <span class="rl-arr" aria-hidden="true" style="grid-area: a1;"></span>
+      <div class="rl-step" role="listitem" style="grid-area: s2;"><span class="rl-n">2</span>The user marks relevant and non-relevant documents.</div>
+      <span class="rl-arr" aria-hidden="true" style="grid-area: a2;"></span>
+      <div class="rl-step" role="listitem" style="grid-area: s3;"><span class="rl-n">3</span>Compute the centroids of the relevant and of the non-relevant documents.</div>
+      <span class="rl-arr" aria-hidden="true" style="grid-area: a3;"></span>
+      <div class="rl-step" role="listitem" style="grid-area: s4;"><span class="rl-n">4</span>Update the query with Rocchio.</div>
+      <span class="rl-arr" aria-hidden="true" style="grid-area: a4;"></span>
+      <div class="rl-step" role="listitem" style="grid-area: s5;"><span class="rl-n">5</span>Rank the documents again with the new query.</div>
+      <div class="rl-back" aria-hidden="true" style="grid-area: r;"><span>repeat with the new ranking</span></div>
+    </div>
     <p class="section-lede" style="margin-top:1rem;">Kinds of relevance feedback:</p>
     <ul class="concept-list">
       <li><b>Explicit</b>: the user labels the results, e.g. "D1 relevant, D2 not relevant, D3 relevant".</li>
@@ -293,9 +262,14 @@
     </ul>
 
     <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">What does Rocchio really do?</h3>
-    <p class="section-lede">Two things: it <b>reweights</b> the original query terms, and it <b>introduces terms</b> from the relevant documents. This is why it works: relevant documents often contain useful terms the user did not type, and Rocchio adds them automatically. The resulting query can contain terms that were not present originally: that is the expansion effect. So relevance feedback is not simply "append synonyms": it changes the query representation.</p>
+    <p class="section-lede">Rocchio does two things:</p>
+    <ul class="concept-list" style="margin-bottom:1rem;">
+      <li>it <b>reweights</b> the original query terms;</li>
+      <li>it <b>introduces terms</b> from the relevant documents.</li>
+    </ul>
+    <p class="section-lede">This is why it works: relevant documents often contain useful terms the user did not type, and Rocchio adds them automatically. The resulting query can contain terms that were not present originally: that is the expansion effect. So relevance feedback is not simply "append synonyms": it changes the query representation.</p>
     <h4 style="margin:1.4rem 0 0.4rem;">Try it: Rocchio on words</h4>
-    <p class="section-lede">The query <i>car repair</i> over thirteen short invented documents, as term-frequency vectors normalized to length 1. Mark results relevant (R) or non-relevant (N); the new query's terms appear with their weights (new terms highlighted), and the collection is ranked again with the new query.</p>
+    <p class="section-lede">The query <span class="qd-query" title="the query">car repair</span> over thirteen short invented documents, as term-frequency vectors normalized to length 1. Mark results relevant (R) or non-relevant (N); the new query's terms appear with their weights (new terms highlighted), and the collection is ranked again with the new query.</p>
     <div class="playground">
       <div class="pg-grid">
         <div id="rf-docs"></div>
@@ -322,69 +296,283 @@
     <h2 class="section-title">Pseudo-relevance feedback</h2>
     <p class="section-lede">Explicit feedback is useful, but it requires user effort. <b>Pseudo-relevance feedback</b> (PRF, also blind feedback) removes that requirement: the system assumes that <b>the top-ranked documents are probably relevant</b> and uses them as feedback automatically.</p>
     <div class="rr-pipe">original query → initial retrieval → top-k documents → assume relevant → extract useful terms → expanded query → retrieve again</div>
+    <div class="qd-row pv-row">
+      <p class="section-lede"><b>Example</b>: for <span class="qd-query" title="the query">aircraft wing drag</span>, the top documents contain <mark class="qd-t add">aerodynamic</mark>, <mark class="qd-t add">airfoil</mark>, <mark class="qd-t skip">lift</mark>, <mark class="qd-t add">flow</mark>, <mark class="qd-t q">wing</mark>, <mark class="qd-t q">drag</mark>. A possible expanded query is <i>aircraft wing drag aerodynamic airfoil flow</i>. This may retrieve relevant documents that did not contain the original wording.</p>
+      <div class="pv">
+        <span class="pv-lab">Top 3 documents, assumed relevant</span>
+        <div class="pv-doc"><span class="pv-id">D1</span><mark class="qd-t add">aerodynamic</mark> <mark class="qd-t q">drag</mark> of a swept <mark class="qd-t q">wing</mark></div>
+        <div class="pv-doc"><span class="pv-id">D2</span><mark class="qd-t skip">lift</mark> and <mark class="qd-t q">drag</mark> of an <mark class="qd-t add">airfoil</mark></div>
+        <div class="pv-doc"><span class="pv-id">D3</span><mark class="qd-t add">flow</mark> separation on an <mark class="qd-t add">airfoil</mark></div>
+        <span class="pv-arr" aria-hidden="true">↓</span>
+        <span class="pv-lab">Expanded query</span>
+        <div class="qd-query pv-q">aircraft wing drag <mark class="qd-t add">aerodynamic</mark> <mark class="qd-t add">airfoil</mark> <mark class="qd-t add">flow</mark></div>
+        <p class="pv-key"><mark class="qd-t q">already in the query</mark> <mark class="qd-t add">added</mark> <mark class="qd-t skip">not added</mark></p>
+      </div>
+    </div>
     <ul class="concept-list" style="margin-top:1rem;">
-      <li><b>Example</b>: for <i>aircraft wing drag</i> the top documents contain aerodynamic, airfoil, lift, flow, wing, drag; a possible expanded query is <i>aircraft wing drag aerodynamic airfoil flow</i>. This may retrieve relevant documents that did not contain the original wording.</li>
       <li>✅ <b>Strength</b>: no user interaction is required.</li>
       <li>❌ <b>Weakness</b>: if the initial retrieval is poor, <b>bad top documents → bad expansion terms → an even worse query</b>. This is another form of query drift.</li>
     </ul>
+  </section>
 
-    <h4 style="margin:1.4rem 0 0.4rem;">Try it: PRF on Cranfield</h4>
-    <p class="section-lede">The optional exercise of the outline, live: retrieve with BM25 (<a href="lab04-ranked-retrieval.html">Lab 04</a>'s <code>BM25Okapi</code> on <code>text.lower().split()</code>), take the top \(k\) documents, rank their words by mean TF-IDF weight (<code>TfidfVectorizer(stop_words="english")</code>), and add the best \(m\) that are not already in the query. Untick a term to leave it out. Grades are Cranfield's relevance judgments (<a href="lab05-evaluation.html">Lab 05</a>).</p>
-    <div class="playground" id="pf">
-      <div class="pg-controls">
-        <select id="pf-sel" class="ii-select" aria-label="Cranfield query" style="max-width:100%;"></select>
-      </div>
-      <div class="pg-controls">
-        <div class="beam-control show" style="margin:0;"><label for="pf-k">feedback documents \(k\)</label><input type="range" id="pf-k" min="1" max="10" value="3" step="1"><span class="val" id="pf-k-val">3</span></div>
-        <div class="beam-control show" style="margin:0;"><label for="pf-m">expansion terms \(m\)</label><input type="range" id="pf-m" min="0" max="10" value="3" step="1"><span class="val" id="pf-m-val">3</span></div>
-      </div>
-      <div id="pf-terms" class="qe-terms"></div>
-      <div class="pq-two pf-two" id="pf-lists"></div>
-      <div class="pg-controls" style="margin-top:1rem;">
-        <button type="button" class="strat-btn" id="pf-all">Evaluate this setting on all 225 queries</button>
-      </div>
-      <div class="al-out" id="pf-all-out"></div>
+  <!-- ===== PART V: END-TO-END SEARCH ENGINES ===== -->
+  <section class="block algo-section bfs" id="es">
+    <span class="badge bfs" style="margin-bottom:0.6rem; display:inline-block;">Part V</span>
+    <h2 class="section-title">End-to-end search engines: Elasticsearch</h2>
+    <p class="section-lede">In Labs 01–07 we built each piece of a search engine by hand: a crawler, text preprocessing, an inverted index, spelling correction, BM25 ranking, evaluation and query expansion. A real search engine puts all of these pieces into one system. The best-known open-source ones are <b>Elasticsearch</b>, its fork <b>OpenSearch</b> (from Elasticsearch 7.10.2, in 2021) and <b>Apache Solr</b>. All three are built on the <b>Apache Lucene</b> library.</p>
+
+    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.6rem;">One engine, all the labs</h3>
+    <div class="es-flow">
+      <div class="es-lane"><span class="es-lane-t">When documents are added</span><div class="es-steps"><div class="es-step"><span class="es-lab">Lab 06</span><b>Crawl or send documents</b><small>Open Web Crawler, or your own scraper</small></div><span class="es-arr" aria-hidden="true"></span><div class="es-step"><span class="es-lab">Lab 02</span><b>Analyze</b><small>tokenize, lowercase, stop words, stem</small></div><span class="es-arr" aria-hidden="true"></span><div class="es-step"><span class="es-lab">Lab 01</span><b>Inverted index</b><small>term → postings, per segment</small></div></div></div>
+      <div class="es-lane"><span class="es-lane-t">When a user searches</span><div class="es-steps"><div class="es-step"><span class="es-lab">Lab 02</span><b>Analyze the query</b><small>the same way as the documents</small></div><span class="es-arr" aria-hidden="true"></span><div class="es-step"><span class="es-lab">Lab 03</span><b>Fix typos</b><small>fuzzy matching</small></div><span class="es-arr" aria-hidden="true"></span><div class="es-step"><span class="es-lab">Lab 07</span><b>Expand</b><small>synonyms</small></div><span class="es-arr" aria-hidden="true"></span><div class="es-step"><span class="es-lab">Labs 01, 04</span><b>Match and rank</b><small><code>bool</code> query, BM25</small></div><span class="es-arr" aria-hidden="true"></span><div class="es-step"><span class="es-lab">Lab 05</span><b>Evaluate</b><small><code>_rank_eval</code></small></div></div></div>
     </div>
-    <p class="caption-note">💡 The default query shows the weakness at once: document 486, judged <b>not relevant</b> (−1), is one of the three feedback documents; its word <i>aerothermoelastic</i> becomes the strongest expansion term, and 486 moves to rank 1. AP falls from 0.215 to 0.194.</p>
-    <details class="code-card">
+    <ul class="concept-list">
+      <li><b>Documents</b> are JSON objects stored in an <b>index</b>. An index is split into <b>shards</b>, and every shard is a Lucene index with its own inverted index, so the engine can spread the work over several machines.</li>
+      <li>An <b>analyzer</b> is the preprocessing pipeline of <a href="lab02-text-preprocessing.html">Lab 02</a>: zero or more character filters, exactly one tokenizer, then zero or more token filters. In most cases the same analyzer runs on the documents and on the query, so both end up with the same terms.</li>
+    </ul>
+
+    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">What it looks like</h3>
+    <p class="section-lede">Elasticsearch is used through JSON requests over HTTP. Three short examples, one per stage.</p>
+    <h4 style="margin:1.4rem 0 0.4rem;">1. Create an index with an analyzer</h4>
+    <details class="code-card" open>
       <summary>
         <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="code-file">prf.py</span>
-        <span class="code-lang">Python</span>
+        <span class="code-file">PUT /articles</span>
+        <span class="code-lang">JSON</span>
         <button type="button" class="code-copy">Copy</button>
         <span class="code-chevron" aria-hidden="true">▾</span>
       </summary>
-      <pre class="code-body"><code class="lang-py"># texts, bm25 (BM25Okapi on text.lower().split()), queries: as in Lab 04
-import re
-import numpy as np
-from sklearn.feature_extraction.text import TfidfVectorizer
-
-tfv = TfidfVectorizer(stop_words="english")
-X = tfv.fit_transform(texts)
-vocab = tfv.get_feature_names_out()
-
-def expand(query, k_docs=3, n_terms=3):
-    scores = bm25.get_scores(query.lower().split())
-    top = scores.argsort()[::-1][:k_docs]                 # assume these are relevant
-    weights = np.asarray(X[top].mean(axis=0)).ravel()     # mean TF-IDF weight of each word
-    q_terms = set(re.findall(r"\b\w\w+\b", query.lower()))
-    new = [vocab[j] for j in np.argsort(-weights, kind="stable") if vocab[j] not in q_terms]
-    return query + " " + " ".join(new[:n_terms])
-
-expand(queries[0].text)
-# 'what similarity laws must be obeyed when constructing aeroelastic models\nof heated
-#  high speed aircraft . aerothermoelastic stressing structural'</code></pre>
+      <pre class="code-body"><code class="lang-py">PUT /articles
+{
+  "settings": {
+    "analysis": {
+      "filter": {
+        "english_stop":    { "type": "stop", "stopwords": "_english_" },
+        "english_stemmer": { "type": "stemmer", "language": "english" },
+        "my_synonyms":     { "type": "synonym_graph", "synonyms": ["car, automobile", "repair, maintenance"] }
+      },
+      "analyzer": {
+        "my_index":  { "tokenizer": "standard", "filter": ["lowercase", "english_stop", "english_stemmer"] },
+        "my_search": { "tokenizer": "standard", "filter": ["lowercase", "english_stop", "my_synonyms", "english_stemmer"] }
+      }
+    }
+  },
+  "mappings": {
+    "properties": {
+      "title": { "type": "text", "analyzer": "my_index", "search_analyzer": "my_search" },
+      "text":  { "type": "text", "analyzer": "my_index", "search_analyzer": "my_search" },
+      "year":  { "type": "integer" }
+    }
+  }
+}</code></pre>
     </details>
-    <p class="caption-note">💡 Evaluated with <code>ir_measures</code> over all 225 queries (top 100), PRF with \(k = 3\), \(m = 3\) raises BM25's MAP from 0.2406 to 0.2634, P@10 from 0.1991 to 0.2129 and Recall@100 from 0.6513 to 0.6866. On average it helps, but query by query it <b>helps 116 queries and hurts 92</b>. With \(m = 2\) it hurts more queries (107) than it helps (99), although MAP still rises. Averages hide drift.</p>
+    <p class="section-lede" style="margin-top:1rem;">Elasticsearch runs as a web server, by default on port 9200, and every action is an HTTP request.</p>
+    <p class="section-lede" style="margin-top:1rem;">So <code>PUT /articles</code> reads as <b>"create an index called <i>articles</i>, with these settings"</b>.</p>
+    <p class="section-lede" style="margin-top:1rem;">The JSON body has two parts, <code>settings</code> and <code>mappings</code>:</p>
+    <figure class="pa-fig" aria-label="What PUT /articles creates">
+      <div class="pa-head"><span class="pa-put">PUT</span> creates the index <b>articles</b></div>
+      <div class="pa-grid">
+        <div class="pa-box set">
+          <span class="pa-t">settings → analysis: how text is processed</span>
+          <span class="pa-sub">filter: the building blocks</span>
+          <div class="pa-blocks">
+            <span class="pa-blk"><code>english_stop</code><small>remove stop words</small></span>
+            <span class="pa-blk"><code>english_stemmer</code><small>Porter stemming</small></span>
+            <span class="pa-blk syn"><code>my_synonyms</code><small>car = automobile<br>repair = maintenance</small></span>
+          </div>
+          <span class="pa-sub">analyzer: the pipelines</span>
+          <div class="pa-pipe"><span class="pa-name">my_index</span><div class="pa-steps"><span class="pa-step tok">standard tokenizer</span><span class="pa-ar" aria-hidden="true">→</span><span class="pa-step">lowercase</span><span class="pa-ar" aria-hidden="true">→</span><span class="pa-step">english_stop</span><span class="pa-ar" aria-hidden="true">→</span><span class="pa-step">english_stemmer</span></div></div>
+          <div class="pa-pipe"><span class="pa-name">my_search</span><div class="pa-steps"><span class="pa-step tok">standard tokenizer</span><span class="pa-ar" aria-hidden="true">→</span><span class="pa-step">lowercase</span><span class="pa-ar" aria-hidden="true">→</span><span class="pa-step">english_stop</span><span class="pa-ar" aria-hidden="true">→</span><span class="pa-step syn">my_synonyms</span><span class="pa-ar" aria-hidden="true">→</span><span class="pa-step">english_stemmer</span></div></div>
+        </div>
+        <div class="pa-box map">
+          <span class="pa-t">mappings → properties: the fields</span>
+          <div class="pa-field"><code>title</code><span class="pa-type">text</span><small>documents: <code>my_index</code><br>queries: <code>my_search</code></small></div>
+          <div class="pa-field"><code>text</code><span class="pa-type">text</span><small>documents: <code>my_index</code><br>queries: <code>my_search</code></small></div>
+          <div class="pa-field"><code>year</code><span class="pa-type num">integer</span><small>not analyzed</small></div>
+        </div>
+      </div>
+    </figure>
+    <div class="table-wrap">
+      <table class="summary pa-trace">
+        <thead><tr><th>step</th><th>document, with <code>my_index</code></th><th>query, with <code>my_search</code></th></tr></thead>
+        <tbody><tr><th scope="row"><code>input</code></th><td><i>"Repairing Cars in Winter"</i></td><td><i>"automobile repair"</i></td></tr><tr><th scope="row"><code>standard tokenizer</code></th><td><span class="pa-tok">Repairing</span><span class="pa-tok">Cars</span><span class="pa-tok">in</span><span class="pa-tok">Winter</span></td><td><span class="pa-tok">automobile</span><span class="pa-tok">repair</span></td></tr><tr><th scope="row"><code>lowercase</code></th><td><span class="pa-tok">repairing</span><span class="pa-tok">cars</span><span class="pa-tok">in</span><span class="pa-tok">winter</span></td><td><span class="pa-tok">automobile</span><span class="pa-tok">repair</span></td></tr><tr><th scope="row"><code>english_stop</code></th><td><span class="pa-tok">repairing</span><span class="pa-tok">cars</span><span class="pa-tok gone">in</span><span class="pa-tok">winter</span></td><td><span class="pa-tok">automobile</span><span class="pa-tok">repair</span></td></tr><tr><th scope="row"><code>my_synonyms</code></th><td><span class="pa-na">not in <code>my_index</code></span></td><td><span class="pa-stack"><span class="pa-tok">automobile</span><span class="pa-tok syn">car</span></span><span class="pa-stack"><span class="pa-tok">repair</span><span class="pa-tok syn">maintenance</span></span></td></tr><tr><th scope="row"><code>english_stemmer</code></th><td><span class="pa-tok hit">repair</span><span class="pa-tok hit">car</span><span class="pa-tok">winter</span></td><td><span class="pa-stack"><span class="pa-tok">automobil</span><span class="pa-tok hit syn">car</span></span><span class="pa-stack"><span class="pa-tok hit">repair</span><span class="pa-tok syn">mainten</span></span></td></tr></tbody>
+      </table>
+    </div>
+    <p class="caption-note">💡 The document never says <i>automobile</i> and the query never says <i>car</i>, yet after analysis both contain <mark class="qd-t hitm">car</mark> and <mark class="qd-t hitm">repair</mark>, so the document matches. Synonyms put two terms at the same position (stacked); stemming turns <i>repairing</i> and <i>cars</i> into <i>repair</i> and <i>car</i>.</p>
+    <h4 style="margin:1.4rem 0 0.4rem;">2. Search</h4>
+    <details class="code-card" open>
+      <summary>
+        <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="code-file">GET /articles/_search</span>
+        <span class="code-lang">JSON</span>
+        <button type="button" class="code-copy">Copy</button>
+        <span class="code-chevron" aria-hidden="true">▾</span>
+      </summary>
+      <pre class="code-body"><code class="lang-py">GET /articles/_search
+{
+  "query": {
+    "bool": {
+      "must": [
+        { "match": { "text": { "query": "aircraft wing darg", "fuzziness": "AUTO" } } }
+      ],
+      "filter": [
+        { "range": { "year": { "gte": 2020 } } }
+      ]
+    }
+  }
+}</code></pre>
+    </details>
+    <figure class="pa-fig" aria-label="Structure of the search request">
+      <div class="pa-head"><span class="pa-put get">GET</span> searches the index <b>articles</b> with a <code>bool</code> query</div>
+      <div class="sq-bool">
+        <div class="pa-box sq-must">
+          <span class="pa-t">must: has to match, scored with BM25</span>
+          <div class="sq-q"><span class="sq-kind">match</span><span>field <code>text</code></span><span>query <code>"aircraft wing darg"</code></span><span>fuzziness <code>AUTO</code></span></div>
+        </div>
+        <div class="pa-box sq-filter">
+          <span class="pa-t">filter: yes / no, no score</span>
+          <div class="sq-q"><span class="sq-kind">range</span><span>field <code>year</code></span><span><code>≥ 2020</code></span></div>
+        </div>
+      </div>
+    </figure>
+    <ul class="concept-list" style="margin-top:0.8rem;">
+      <li><b><code>must</code></b>: the documents have to match, and the match is <b>scored</b> with BM25.</li>
+      <li><b><code>"fuzziness": "AUTO"</code></b>: the typo <i>darg</i> still matches <i>drag</i> (a swap of two neighbouring letters counts as one edit).</li>
+      <li><b><code>filter</code></b>: a yes / no condition, as in Boolean retrieval. It removes documents but <b>does not change the score</b>.</li>
+    </ul>
+    <p class="section-lede" style="margin-top:1.2rem;">The same request on four example documents:</p>
+    <div class="table-wrap">
+      <table class="summary pa-trace sq-ex">
+        <thead><tr><th>document</th><th>year</th><th><code>must</code>: match</th><th><code>filter</code>: year ≥ 2020</th><th>result</th></tr></thead>
+        <tbody><tr><th scope="row"><code>d1</code> <i>"Drag on an aircraft wing"</i></th><td>2021</td><td><span class="sq-y">✓</span> <span class="pa-tok hit">aircraft</span><span class="pa-tok hit">wing</span><span class="pa-tok hit fz">drag</span></td><td><span class="sq-y">✓</span></td><td><b class="sq-r">rank 1</b></td></tr><tr><th scope="row"><code>d2</code> <i>"Wing drag in wind tunnels"</i></th><td>2018</td><td><span class="sq-y">✓</span> <span class="pa-tok hit">wing</span><span class="pa-tok hit fz">drag</span></td><td><span class="sq-n">✗</span> 2018 &lt; 2020</td><td><span class="sq-out">removed by the filter</span></td></tr><tr><th scope="row"><code>d3</code> <i>"Car repair manual"</i></th><td>2022</td><td><span class="sq-n">✗</span> <span class="pa-na">no query term</span></td><td><span class="sq-y">✓</span></td><td><span class="sq-out">not returned</span></td></tr><tr><th scope="row"><code>d4</code> <i>"Aircraft engines"</i></th><td>2023</td><td><span class="sq-y">✓</span> <span class="pa-tok hit">aircraft</span></td><td><span class="sq-y">✓</span></td><td><b class="sq-r">rank 2</b></td></tr></tbody>
+      </table>
+    </div>
+    <p class="caption-note">💡 <code>match</code> combines the query terms with OR by default, so one matching term is enough (d4). <span class="pa-tok fz">drag</span> is matched through the typo <i>darg</i>. d2 matches the query but is removed by the filter; the filter never changes the order of the rest. d1 ranks above d4 because it matches more query terms.</p>
+    <h4 style="margin:1.4rem 0 0.4rem;">3. Evaluate</h4>
+    <details class="code-card" open>
+      <summary>
+        <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="code-file">GET /articles/_rank_eval</span>
+        <span class="code-lang">JSON</span>
+        <button type="button" class="code-copy">Copy</button>
+        <span class="code-chevron" aria-hidden="true">▾</span>
+      </summary>
+      <pre class="code-body"><code class="lang-py">GET /articles/_rank_eval
+{
+  "requests": [
+    {
+      "id": "wing_drag",
+      "request": { "query": { "match": { "text": "aircraft wing drag" } } },
+      "ratings": [
+        { "_index": "articles", "_id": "d1", "rating": 1 },
+        { "_index": "articles", "_id": "d2", "rating": 1 },
+        { "_index": "articles", "_id": "d4", "rating": 0 }
+      ]
+    }
+  ],
+  "metric": { "precision": { "k": 10, "relevant_rating_threshold": 1 } }
+}</code></pre>
+    </details>
+    <figure class="pa-fig" aria-label="Structure of the evaluation request">
+      <div class="pa-head"><span class="pa-put get">GET</span> evaluates searches on the index <b>articles</b></div>
+      <div class="sq-bool">
+        <div class="pa-box sq-must">
+          <span class="pa-t">requests: one entry per test query</span>
+          <div class="ev-req">
+            <div class="ev-row"><span class="ev-k">id</span><code>wing_drag</code></div>
+            <div class="ev-row"><span class="ev-k">request</span><span><span class="sq-kind">match</span> <code>text</code>: <code>"aircraft wing drag"</code></span></div>
+            <div class="ev-row"><span class="ev-k">ratings</span><span class="ev-rates"><span class="ev-rate rel">d1 → 1</span><span class="ev-rate rel">d2 → 1</span><span class="ev-rate non">d4 → 0</span></span></div>
+          </div>
+        </div>
+        <div class="pa-box sq-filter">
+          <span class="pa-t">metric: how to score the results</span>
+          <div class="ev-req">
+            <div class="ev-row"><span class="ev-k">type</span><code>precision</code></div>
+            <div class="ev-row"><span class="ev-k">k</span><span><code>10</code> <small>look at the top 10 hits</small></span></div>
+            <div class="ev-row"><span class="ev-k">threshold</span><span><code>1</code> <small>rating ≥ 1 is relevant</small></span></div>
+          </div>
+        </div>
+      </div>
+    </figure>
+    <ul class="concept-list" style="margin-top:0.8rem;">
+      <li>The same idea as <a href="lab05-evaluation.html">Lab 05</a>: queries, relevance judgments (<code>ratings</code>) and a metric, here precision at 10.</li>
+    </ul>
+    <p class="section-lede" style="margin-top:1.2rem;">What happens with the four example documents:</p>
+    <div class="ev-run">
+      <div class="ev-col">
+        <span class="pa-t">1. run the query, keep the top k = 10 hits</span>
+        <ol class="ev-hits">
+          <li><code>d1</code> <i>"Drag on an aircraft wing"</i><span class="ev-rate rel">rating 1: relevant</span></li>
+          <li><code>d2</code> <i>"Wing drag in wind tunnels"</i><span class="ev-rate rel">rating 1: relevant</span></li>
+          <li><code>d4</code> <i>"Aircraft engines"</i><span class="ev-rate non">rating 0: not relevant</span></li>
+        </ol>
+        <p class="ev-note">d3 shares no word with the query, so only 3 hits come back.</p>
+      </div>
+      <div class="ev-col">
+        <span class="pa-t">2. compute the metric</span>
+        <div class="math-block">\[ P = \frac{\text{relevant hits}}{\text{hits returned}} = \frac{2}{3} \approx 0.67 \]</div>
+        <span class="pa-t">3. the response</span>
+        <pre class="ev-resp">{ "metric_score": 0.667,
+  "details": { "wing_drag": {
+    "metric_score": 0.667,
+    "metric_details": { "precision": {
+      "relevant_docs_retrieved": 2,
+      "docs_retrieved": 3 } } } } }</pre>
+      </div>
+    </div>
+    <p class="caption-note">💡 Elasticsearch divides by the number of hits it actually returned (3), not by \(k\): \(k\) only limits how many hits are fetched. In <a href="lab05-evaluation.html">Lab 05</a>, P@10 divides by 10, which would give \(2/10 = 0.2\). Hits without a rating count as not relevant (<code>ignore_unlabeled</code> is <code>false</code> by default). With several test queries, the top-level <code>metric_score</code> is the average of their scores.</p>
 
-    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">First-half recap</h3>
-    <div class="rr-pipe">vocabulary mismatch → query expansion → relevance feedback → Rocchio → pseudo-relevance feedback</div>
-    <p class="section-lede" style="margin-top:1rem;">Instead of modifying the query, can we build a <b>probabilistic model of the document</b> and ask how likely it is to produce the query? That leads to language-model retrieval. First, what a language model is.</p>
+    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">Beyond the classical pipeline</h3>
+    <ul class="concept-list">
+      <li>Everything above is still <b>lexical</b>: documents match only through shared terms. Vocabulary mismatch remains, unless someone writes the synonyms by hand.</li>
+    </ul>
+    <p class="section-lede" style="margin-top:1rem;">Instead of modifying the query, <mark class="qd-t rf-q">can we build a <b>probabilistic model of the document</b> and ask how likely it is to produce the query?</mark></p>
+    <div class="qd-row rx-row">
+  <p class="section-lede">Why ask it this way? When we search, we picture the document we want and type a few words we expect it to contain. The query is a <b>small sample of words from that imagined document</b>. So the system turns the question around: which of the real documents was most likely to produce these words?</p>
+      <figure class="rx-fig ut-fig">
+        <svg class="ml-plot" viewBox="0 0 320 240" role="img" aria-label="A user imagines the page they hope to find and types two of its words, wing and drag, as the query">
+          <defs><marker id="ut-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ut-ahf"/></marker></defs>
+          <rect class="ut-bubble" x="112" y="6" width="200" height="150" rx="30"/>
+          <circle class="ut-bubble" cx="104" cy="150" r="7"/><circle class="ut-bubble" cx="90" cy="164" r="5"/><circle class="ut-bubble" cx="79" cy="175" r="3.5"/>
+          <text class="ut-lab" x="212" y="26" text-anchor="middle">the page I hope to find</text>
+          <rect class="ut-doc" x="140" y="36" width="144" height="108" rx="6"/>
+          <g class="ut-chip"><rect x="150" y="46" width="58" height="17" rx="4"/><text x="179.0" y="59" text-anchor="middle">aircraft</text></g><line class="ut-ln" x1="214" y1="54" x2="274" y2="54"/>
+          <line class="ut-ln" x1="150" y1="76" x2="188" y2="76"/><g class="ut-chip w"><rect x="192" y="68" width="40" height="17" rx="4"/><text x="212.0" y="81" text-anchor="middle">wing</text></g><line class="ut-ln" x1="238" y1="76" x2="274" y2="76"/>
+          <g class="ut-chip d"><rect x="150" y="90" width="38" height="17" rx="4"/><text x="169.0" y="103" text-anchor="middle">drag</text></g><line class="ut-ln" x1="194" y1="98" x2="226" y2="98"/><g class="ut-chip"><rect x="230" y="90" width="34" height="17" rx="4"/><text x="247.0" y="103" text-anchor="middle">lift</text></g>
+          <line class="ut-ln" x1="150" y1="120" x2="274" y2="120"/>
+          <path class="ut-arr" d="M212,86 C212,150 214,170 212,192" marker-end="url(#ut-ah)"/>
+          <path class="ut-arr" d="M169,108 C166,150 176,175 186,192" marker-end="url(#ut-ah)"/>
+          <circle class="ut-person" cx="52" cy="192" r="17"/>
+          <path class="ut-person" d="M20,240 Q20,212 52,212 Q84,212 84,240 Z"/>
+          <rect class="ut-q" x="148" y="196" width="150" height="32" rx="16"/>
+          <circle class="ut-mag" cx="167" cy="210" r="5.5"/><line class="ut-mag" x1="171" y1="214" x2="176" y2="219"/>
+          <text class="ut-qt" x="184" y="217">wing drag</text>
+        </svg>
+        <figcaption>The user pictures the page they hope to find and types a few of its words as the query.</figcaption>
+      </figure>
+    </div>
+    <p class="section-lede"><b>Produce</b> means: put all the words of the document in a bag. Draw a word at random, write it down, put it back, and draw again. How likely is it that the draws spell out the query? For the query <span class="qd-query" title="the query">wing drag</span>:</p>
+    <div class="lp-wrap">
+        <div class="lp-doc">
+          <span class="pa-t">d1: "wing wing drag flow"</span>
+          <div class="lp-bag"><span class="pa-tok lp-wing">wing</span><span class="pa-tok lp-wing">wing</span><span class="pa-tok lp-drag">drag</span><span class="pa-tok">flow</span></div>
+          <ol class="lp-draw"><li>draw <span class="pa-tok lp-wing">wing</span>: 2 of 4 tiles → <b>2/4</b></li><li>draw <span class="pa-tok lp-drag">drag</span>: 1 of 4 tiles → <b>1/4</b></li></ol>
+          <div class="lp-res">\(P(\text{wing drag} \mid d_1) = \frac{2}{4} \cdot \frac{1}{4} = 0.125\)</div>
+        </div>
+        <div class="lp-doc">
+          <span class="pa-t">d2: "engine fuel wing pump drag valve"</span>
+          <div class="lp-bag"><span class="pa-tok">engine</span><span class="pa-tok">fuel</span><span class="pa-tok lp-wing">wing</span><span class="pa-tok">pump</span><span class="pa-tok lp-drag">drag</span><span class="pa-tok">valve</span></div>
+          <ol class="lp-draw"><li>draw <span class="pa-tok lp-wing">wing</span>: 1 of 6 tiles → <b>1/6</b></li><li>draw <span class="pa-tok lp-drag">drag</span>: 1 of 6 tiles → <b>1/6</b></li></ol>
+          <div class="lp-res">\(P(\text{wing drag} \mid d_2) = \frac{1}{6} \cdot \frac{1}{6} \approx 0.028\)</div>
+        </div>
+    </div>
+    <p class="caption-note">💡 d1 is much more likely to produce <i>wing drag</i> (0.125 against 0.028), so d1 is ranked first. The bag with its word probabilities is the document's <b>language model</b>, and ranking by this probability is the query-likelihood model of <a href="#ql">Part VIII</a>.</p>
+    <p class="section-lede" style="margin-top:1rem;">That leads to language-model retrieval. First, what a language model is.</p>
   </section>
 
-  <!-- ===== PART V: LANGUAGE MODELS ===== -->
+  <!-- ===== PART VI: LANGUAGE MODELS ===== -->
   <section class="block algo-section ids" id="lm">
-    <span class="badge ids" style="margin-bottom:0.6rem; display:inline-block;">Part V</span>
+    <span class="badge ids" style="margin-bottom:0.6rem; display:inline-block;">Part VI</span>
     <h2 class="section-title">Language models</h2>
     <div class="def-mac" role="note" aria-labelledby="def-language-model">
       <div class="def-mac-bar"><span class="def-mac-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="def-mac-title">Definition</span></div>
@@ -399,7 +587,7 @@ expand(queries[0].text)
           <li>compare sentences to tell which are the "good" ones;</li>
           <li><b>spell-checking</b> (<a href="lab03-spelling-correction.html">Lab 03</a>): for "I want some cugar in my coffee", cougar or sugar?</li>
           <li>automatic speech recognition: the most likely sequence of words; machine translation, question answering, summarization;</li>
-          <li><b>information retrieval</b>: a document is likely to answer a query well if it is likely to generate the query (Part VII).</li>
+          <li><b>information retrieval</b>: a document is likely to answer a query well if it is likely to generate the query (<a href="#ql">Part VIII</a>).</li>
         </ul>
       </li>
       <li>Language models can <b>score and sort</b> sentences: P(I like apples) ≫ P(I lick apples). They encode some <b>grammaticality</b>: P(I was going to call) ≫ P(I will going to call).</li>
@@ -463,7 +651,7 @@ for sentence in [["She", "was", "the", "youngest"],
     </div>
 
     <h4 style="margin:1.4rem 0 0.4rem;">Try it: a bigram model</h4>
-    <p class="section-lede">Trained on the notebook's five sentences (edit them if you like). Click a word in the table to see what follows it; type a sentence to score it. The smoothing options are explained in <a href="#smooth">Part VI</a>.</p>
+    <p class="section-lede">Trained on the notebook's five sentences (edit them if you like). Click a word in the table to see what follows it; type a sentence to score it. The smoothing options are explained in <a href="#smooth">Part VII</a>.</p>
     <div class="playground" id="bg">
       <div class="bg-grid">
         <div><label class="ii-lbl" for="bg-train">training sentences, one per line</label><textarea id="bg-train" class="ii-text" rows="6" spellcheck="false"></textarea></div>
@@ -580,9 +768,9 @@ print(generate_text("She", sample=False))
     </div>
   </section>
 
-  <!-- ===== PART VI: SMOOTHING N-GRAM MODELS ===== -->
+  <!-- ===== PART VII: SMOOTHING N-GRAM MODELS ===== -->
   <section class="block algo-section bfs" id="smooth">
-    <span class="badge bfs" style="margin-bottom:0.6rem; display:inline-block;">Part VI</span>
+    <span class="badge bfs" style="margin-bottom:0.6rem; display:inline-block;">Part VII</span>
     <h2 class="section-title">Smoothing n-gram models</h2>
     <p class="section-lede">We want to avoid sparse statistics, and to decide what to do when a bigram count is 0.</p>
     <h3 class="section-title" style="font-size:1.15rem; margin-top:1.2rem;">Add-one (Laplace) and add-\(\beta\) smoothing</h3>
@@ -698,9 +886,9 @@ for name, test in tests.items():
     </ul>
   </section>
 
-  <!-- ===== PART VII: QUERY LIKELIHOOD ===== -->
+  <!-- ===== PART VIII: QUERY LIKELIHOOD ===== -->
   <section class="block algo-section dfs" id="ql">
-    <span class="badge dfs" style="margin-bottom:0.6rem; display:inline-block;">Part VII</span>
+    <span class="badge dfs" style="margin-bottom:0.6rem; display:inline-block;">Part VIII</span>
     <h2 class="section-title">Language models for retrieval: query likelihood</h2>
     <p class="section-lede">For classical IR we build a <b>unigram</b> language model for <b>each document</b>, and ask: how likely is this document's model to <b>generate the query</b>? This is the <b>query-likelihood model</b>.</p>
     <div class="def-mac" role="note" aria-labelledby="def-query-likelihood">
@@ -717,9 +905,9 @@ for name, test in tests.items():
     </ul>
   </section>
 
-  <!-- ===== PART VIII: ZERO PROBABILITY, SMOOTHING ===== -->
+  <!-- ===== PART IX: ZERO PROBABILITY, SMOOTHING ===== -->
   <section class="block algo-section ucs" id="zero">
-    <span class="badge ucs" style="margin-bottom:0.6rem; display:inline-block;">Part VIII</span>
+    <span class="badge ucs" style="margin-bottom:0.6rem; display:inline-block;">Part IX</span>
     <h2 class="section-title">The zero-probability problem</h2>
     <p class="section-lede">The document <i>wing wing flow</i> and the query <i>wing drag</i>: \(P(drag \mid d) = 0\), so \(P(q \mid d) = 0\), even if the document is otherwise highly relevant. Because probabilities are multiplied, <b>one unseen query term makes the whole query likelihood zero</b>. The model is too brittle: we need <b>smoothing</b>.</p>
     <ul class="concept-list">
@@ -731,7 +919,7 @@ for name, test in tests.items():
       <div class="def-mac-body">
       <p class="def-mac-term" id="def-jelinek-mercer-smoothing">Jelinek–Mercer smoothing</p>
       <div class="math-block">\[ P(w \mid d) = (1 - \lambda)\, P_{ML}(w \mid d) + \lambda\, P(w \mid C) \]</div>
-      <p>\(\lambda\) controls how much we trust the collection: \(\lambda = 0\) uses only the document, \(\lambda = 1\) ignores the document entirely; in practice something in between. This is the <b>interpolation</b> of <a href="#smooth">Part VI</a>, with the collection model playing the role of the lower-order model.</p>
+      <p>\(\lambda\) controls how much we trust the collection: \(\lambda = 0\) uses only the document, \(\lambda = 1\) ignores the document entirely; in practice something in between. This is the <b>interpolation</b> of <a href="#smooth">Part VII</a>, with the collection model playing the role of the lower-order model.</p>
       </div>
     </div>
     <p class="section-lede" style="margin-top:1rem;"><b>Why log probabilities?</b> Query probabilities become extremely small (\(0.01 \cdot 0.03 \cdot 0.02 \cdots\)), so, as for n-grams, score with \(\log P(q \mid d) = \sum_{w \in q} \log P(w \mid d)\): numerically more stable, and the ranking is the same.</p>
@@ -748,9 +936,9 @@ for name, test in tests.items():
     <p class="caption-note">💡 The other standard choice in IR is <b>Dirichlet smoothing</b>, \(P(w \mid d) = \frac{tf(w, d) + \mu P(w \mid C)}{|d| + \mu}\): it is Jelinek–Mercer with \(\lambda = \frac{\mu}{|d| + \mu}\), so short documents lean more on the collection, long ones more on their own counts.</p>
   </section>
 
-  <!-- ===== PART IX: CRANFIELD ===== -->
+  <!-- ===== PART X: CRANFIELD ===== -->
   <section class="block algo-section ids" id="cran">
-    <span class="badge ids" style="margin-bottom:0.6rem; display:inline-block;">Part IX</span>
+    <span class="badge ids" style="margin-bottom:0.6rem; display:inline-block;">Part X</span>
     <h2 class="section-title">Query likelihood on Cranfield</h2>
     <p class="section-lede">The same Cranfield collection as in the previous labs, tokenized as for BM25 in Lab 04: <code>f"{doc.title} {doc.text}".lower().split()</code>. The collection has 247,273 tokens and 12,246 distinct ones.</p>
     <details class="code-card">
@@ -883,9 +1071,9 @@ for result in search_ql(queries[0].text):
     <p class="caption-note">💡 Checked against <code>ir_measures</code> (top 100 per query): the outline's query likelihood (\(\lambda = 0.2\), ranked as <code>search_ql</code> ranks) reaches MAP 0.1517, the fixed one 0.2127, and the best \(\lambda\) on the grid above (0.80) 0.2286. On Cranfield with these simple whitespace tokens, query likelihood stays below BM25 (0.2406) and TF-IDF (0.2737); do not conclude that one paradigm is better from one collection and one tokenization (<a href="lab05-evaluation.html">Lab 05</a>).</p>
   </section>
 
-  <!-- ===== PART X: COMPARISON ===== -->
+  <!-- ===== PART XI: COMPARISON ===== -->
   <section class="block algo-section bfs" id="compare">
-    <span class="badge bfs" style="margin-bottom:0.6rem; display:inline-block;">Part X</span>
+    <span class="badge bfs" style="margin-bottom:0.6rem; display:inline-block;">Part XI</span>
     <h2 class="section-title">Comparing the retrieval paradigms</h2>
     <p class="section-lede">Different mathematical views of the same broad problem: <b>rank documents for a query</b>.</p>
     <div class="table-wrap">
@@ -901,9 +1089,9 @@ for result in search_ql(queries[0].text):
     </div>
   </section>
 
-  <!-- ===== PART XI: DENSE RETRIEVAL AND RAG ===== -->
+  <!-- ===== PART XII: DENSE RETRIEVAL AND RAG ===== -->
   <section class="block algo-section dfs" id="dense">
-    <span class="badge dfs" style="margin-bottom:0.6rem; display:inline-block;">Part XI</span>
+    <span class="badge dfs" style="margin-bottom:0.6rem; display:inline-block;">Part XII</span>
     <h2 class="section-title">Bridge to dense retrieval and RAG</h2>
     <p class="section-lede">Classical query expansion tries to solve vocabulary mismatch by <b>adding words</b> (car → automobile). Dense retrieval attacks the same problem differently: instead of changing the query text, it maps both the query and the document into <b>learned vectors</b> (embeddings) and retrieves by semantic similarity.</p>
     <div class="rr-pipe">classical lexical retrieval → query expansion / language models → semantic representations → dense retrieval</div>
@@ -917,11 +1105,12 @@ for result in search_ql(queries[0].text):
   <!-- ===== SUMMARY ===== -->
   <section class="block" id="summary">
     <h2 class="section-title">Summary: key takeaways</h2>
-    <div class="rr-pipe">user and document use different words → query expansion → relevance feedback → pseudo-relevance feedback → language-model retrieval → smoothing → next: semantic / dense retrieval</div>
+    <div class="rr-pipe">user and document use different words → query expansion → relevance feedback → pseudo-relevance feedback → search engines (Elasticsearch) → language-model retrieval → smoothing → next: semantic / dense retrieval</div>
     <ol class="concept-list" style="margin-top:1.2rem;">
       <li>Lexical retrieval can fail because users and documents use different vocabulary.</li>
       <li>Query expansion can improve recall, but poor expansion can cause query drift.</li>
       <li>Relevance feedback moves the query toward relevant documents and away from non-relevant ones.</li>
+      <li>Search engines such as Elasticsearch put Labs 01–07 into one system: analyzers, an inverted index, fuzzy matching, BM25, synonyms and evaluation.</li>
       <li>Query-likelihood retrieval ranks documents by how likely their language models are to generate the query.</li>
       <li>Smoothing is essential, because unseen query terms otherwise produce zero probability.</li>
     </ol>
@@ -930,7 +1119,7 @@ for result in search_ql(queries[0].text):
     <ul class="concept-list">
       <li><b>BM25 vs query likelihood.</b> For five Cranfield queries: print the top five results of each system; identify where the rankings differ; inspect whether vocabulary mismatch appears to explain the difference. Do not claim one method is better without the evaluation framework of <a href="lab05-evaluation.html">Lab 05</a>. (The <a href="#qc">comparison widget</a> shows both lists side by side.)</li>
       <li><b>Pseudo-relevance feedback.</b> Take one Cranfield query; retrieve the top 3 BM25 documents; find their highest-weight TF-IDF terms; add 2–3 new terms; run retrieval again and compare the rankings. Did the query become more specific? Did it drift? Did new relevant-looking documents appear? (<a href="#pf">The PRF widget</a> and <code>prf.py</code> do this.)</li>
-      <li><b>n-gram models</b> (notebook). Train unigram, bigram and trigram models on some NLTK texts (<a href="https://www.nltk.org/book/ch02.html" target="_blank" rel="noopener">what is available</a>); compute their perplexity on text from the same and from a different distribution; compare add-one with backoff and interpolation. One solution is in <a href="#smooth">Part VI</a>; try tuning the \(\lambda\)s on a development set.</li>
+      <li><b>n-gram models</b> (notebook). Train unigram, bigram and trigram models on some NLTK texts (<a href="https://www.nltk.org/book/ch02.html" target="_blank" rel="noopener">what is available</a>); compute their perplexity on text from the same and from a different distribution; compare add-one with backoff and interpolation. One solution is in <a href="#smooth">Part VII</a>; try tuning the \(\lambda\)s on a development set.</li>
     </ul>
 
   </section>
