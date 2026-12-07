@@ -28,7 +28,7 @@ function mathIn(node) { if (typeof window !== 'undefined' && window.renderMathIn
 function frac(n, d) { const g = (a, b) => (b ? g(b, a % b) : a), k = g(n, d) || 1; return d / k === 1 ? String(n / k) : `${n / k}/${d / k}`; }
 
 
-/* ====================== toy collection (Parts II and III, invented) ====================== */
+/* ====================== toy collection (Part III, invented) ====================== */
 const TOY = [
   ['D1', 'automobile maintenance manual'],
   ['D2', 'how to fix car brakes: a maintenance guide'],
@@ -197,46 +197,6 @@ function initHero() {
     const w = W[i % W.length], s = 14 + Math.pow(r(), 2.2) * 46;
     txt(svg, r() * 1200, 25 + r() * 270, w, 'hw' + (r() < 0.3 ? ' b' : r() < 0.5 ? ' c' : ''), 'middle', { 'font-size': s.toFixed(0) });
   }
-}
-
-/* ---------- Part II: query expansion ---------- */
-function initExpansion() {
-  const Q = {
-    car: ['car repair', 'The user wants to repair a car.', ['D1', 'D2', 'D3'], [['car', ['automobile', 'vehicle']], ['repair', ['maintenance', 'fix', 'servicing']]]],
-    heart: ['heart attack treatment', 'The user wants the treatment of a heart attack.', ['D5', 'D6'], [['heart attack', ['myocardial', 'infarction', 'cardiac']], ['treatment', ['therapy', 'care']]]],
-    jag: ['jaguar speed', 'The user means the <b>animal</b>.', ['D9', 'D10'], [['jaguar, the animal', ['cat', 'animal', 'run', 'fast']], ['jaguar, the car', ['car', 'cars', 'engine']]]],
-    py: ['python memory', 'The user means the <b>programming language</b>.', ['D11'], [['python, the language', ['programming', 'garbage', 'collection']], ['python, the snake', ['snake', 'reptile']]]],
-  };
-  let cur = 'car', picked = new Set();
-  const W = document.getElementById('qe-w'), terms = document.getElementById('qe-terms'), list = document.getElementById('qe-list'), out = document.getElementById('qe-out');
-  pills(document.getElementById('qe-q'), Object.entries(Q).map(([k, v]) => [k, v[0]]), cur, (k) => { cur = k; picked = new Set(); build(); });
-  function build() {
-    const [, need, , groups] = Q[cur];
-    document.getElementById('qe-need').innerHTML = need;
-    terms.innerHTML = groups.map(([g, ts]) => `<div class="qe-group"><span class="qe-g">${esc(g)}</span>${ts.map(t => `<button type="button" class="qe-t${picked.has(t) ? ' on' : ''}" data-t="${t}">+ ${t}</button>`).join('')}</div>`).join('');
-    terms.querySelectorAll('.qe-t').forEach(b => b.addEventListener('click', () => { const t = b.dataset.t; picked.has(t) ? picked.delete(t) : picked.add(t); b.classList.toggle('on'); render(); }));
-    render();
-  }
-  function render() {
-    const [q, , rel, groups] = Q[cur], w = +W.value, orig = words(q);
-    document.getElementById('qe-w-val').textContent = w.toFixed(1);
-    const exp = [...picked];
-    const rows = TOY.map(([id, t], i) => {
-      const ws = new Set(words(t)), mo = orig.filter(x => ws.has(x)), me = exp.filter(x => ws.has(x));
-      return { id, t, i, mo, me, s: mo.length + w * me.length, rel: rel.includes(id) };
-    }).filter(r => r.s > 0).sort((a, b) => b.s - a.s || a.i - b.i);
-    const hl = (t, r) => esc(t).replace(/[A-Za-z]+/g, m => r.mo.includes(m.toLowerCase()) ? `<mark class="o">${m}</mark>` : r.me.includes(m.toLowerCase()) ? `<mark class="e">${m}</mark>` : m);
-    list.innerHTML = `<p class="qe-query">query: <b>${esc(q)}</b>${exp.length ? ' <span class="qe-plus">+ ' + exp.map(esc).join(' ') + '</span>' : ''}</p>` +
-      (rows.length ? '<ol class="qe-res">' + rows.map(r => `<li class="${r.rel ? 'rel' : ''}${!r.mo.length ? ' only-e' : ''}"><span class="qe-id">${r.id}</span><span class="qe-txt">${hl(r.t, r)}</span><span class="qe-s">${+r.s.toFixed(2)}</span></li>`).join('') + '</ol>' : '<p class="note">No document shares a word with the query.</p>');
-    const found = rows.filter(r => r.rel).length, R = rel.length, pR = rows.slice(0, R).filter(r => r.rel).length;
-    const drift = rows.filter(r => !r.rel && !r.mo.length);
-    out.innerHTML = `<p class="big">Recall: <b>${found} / ${R}</b> relevant documents retrieved. R-precision (relevant among the top ${R}): <b>${pR} / ${R}</b>.</p>` +
-      `<p class="note">Relevant: ${rel.join(', ')} (green). ${rows.length} document${rows.length === 1 ? '' : 's'} retrieved.</p>` +
-      (drift.length ? `<p>❗ <b>Query drift</b>: ${drift.map(r => r.id).join(', ')} ${drift.length === 1 ? 'is' : 'are'} retrieved only through expansion terms, and not relevant.</p>` : '') +
-      (!exp.length ? `<p class="note">Add expansion terms above. Try the sense the user did <b>not</b> mean, too.</p>` : '');
-  }
-  W.addEventListener('input', render);
-  build();
 }
 
 /* ---------- Part III: Rocchio in two dimensions ---------- */
@@ -523,7 +483,6 @@ function initQlCran() {
 document.addEventListener('DOMContentLoaded', () => {
   initMath();
   initHero();
-  initExpansion();
   initRocchio2D();
   initRocchioWords();
   if (C) initPrf();

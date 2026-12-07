@@ -2488,6 +2488,31 @@ table.summary.rr-num td.gt-bad { background: color-mix(in srgb, #d9546e 16%, var
 .ml-plot .qc-bm { stroke: var(--dfs); stroke-width: 2; stroke-dasharray: 6 4; } .ml-plot .qc-tf { stroke: var(--indigo); stroke-width: 2; stroke-dasharray: 6 4; }
 .art-lm7 ~ .wrap .section-lede code, .art-lm7 ~ .wrap .concept-list code { overflow-wrap: anywhere; }
 
+.qd-row { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 1.2rem; align-items: center; margin: 0.9rem 0; }
+.qd-row .section-lede { margin: 0; }
+.qd-query { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.05rem 0.75rem 0.05rem 0.55rem; border: 2px solid var(--indigo); border-radius: 999px; background: var(--surface); box-shadow: 0 2px 8px color-mix(in srgb, var(--indigo) 22%, transparent); font-weight: 700; color: var(--ink); white-space: nowrap; }
+.qd-query::before { content: ""; width: 0.9em; height: 0.9em; background: var(--indigo); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E") center / contain no-repeat; }
+.qd-t { padding: 0 0.3rem; border-radius: 5px; font-weight: 700; color: var(--ink); }
+.qd-t.animal { background: color-mix(in srgb, var(--ucs) 35%, var(--surface)); } .qd-t.car { background: color-mix(in srgb, var(--ids) 30%, var(--surface)); }
+.qd-pics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
+.qd-pic { margin: 0; } .qd-pic img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--line); background: color-mix(in srgb, var(--ink) 6%, var(--surface)); }
+.qd-pic figcaption { margin-top: 0.3rem; font-size: 0.85rem; text-align: center; } .qd-pic figcaption b { display: block; }
+.qd-credit { display: block; font-size: 0.66rem; color: var(--ink-soft); text-decoration: none; } .qd-credit:hover { text-decoration: underline; }
+@media (max-width: 760px) { .qd-row { grid-template-columns: minmax(0, 1fr); gap: 0.6rem; } }
+.qd-t.rf-q { font-weight: 600; background: color-mix(in srgb, var(--dfs) 25%, var(--surface)); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.rf-ok { color: var(--bfs); font-weight: 800; } .rf-no { color: var(--red-ink); font-weight: 800; }
+.rx-row { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); } .rx-row .concept-list { margin: 0; }
+.rx-plot { max-width: 22rem; justify-self: center; }
+@media (max-width: 760px) { .rx-row { grid-template-columns: minmax(0, 1fr); } }
+.concept-list.rf-marks li { padding-left: 0; } .concept-list.rf-marks li::before { display: none; }
+.ml-plot .rx-d.r { fill: var(--bfs); } .ml-plot .rx-d.n { fill: #d9546e; }
+.ml-plot .rx-cen { fill: none; stroke: var(--bfs); stroke-width: 2; stroke-dasharray: 3 3; }
+.ml-plot .rx-q { stroke: var(--ink); stroke-width: 3; } .ml-plot .rx-qn { stroke: var(--dfs); stroke-width: 3; stroke-dasharray: 7 4; }
+.ml-plot .rx-ahf { fill: var(--ink); } .ml-plot .rx-ahf2 { fill: var(--dfs); }
+.ml-plot .rx-l { font-family: 'Poppins', sans-serif; font-size: 14px; font-weight: 800; } .ml-plot .rx-l.r { fill: var(--bfs); } .ml-plot .rx-l.n { fill: var(--red-ink); } .ml-plot .rx-l.q { fill: var(--ink); } .ml-plot .rx-l.qn { fill: var(--dfs); }
+.ml-plot .rx-l.r[text-anchor="middle"] { font-size: 11px; font-weight: 700; }
+@media (max-width: 520px) { .art-lm7 ~ .wrap .beam-control { flex-wrap: wrap; gap: 0.3rem 0.8rem; } .art-lm7 ~ .wrap .beam-control input[type="range"] { min-width: 8rem; } }
+
 /* ---- Lab 08 (IR): neural text representations, embeddings, semantic search ---- */
 .art-dr8 .hero-art .tok { fill: var(--surface); stroke: var(--ids); stroke-width: 2; opacity: 0.45; } .art-dr8 .hero-art .tok.hi { stroke: var(--dfs); opacity: 0.6; }
 .art-dr8 .hero-art .arc { fill: none; stroke: var(--ids); stroke-width: 2; opacity: 0.22; }

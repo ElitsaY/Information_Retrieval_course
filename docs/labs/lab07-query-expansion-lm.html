@@ -54,7 +54,7 @@
     </div>
   </aside>
   <script>(function(){var b=document.body,t=document.querySelector(".side-toggle"),m=document.getElementById("lab-menu"),c=m.querySelector("[aria-current]");if(c&&m.scrollHeight>m.clientHeight)m.scrollTop=c.offsetTop-m.clientHeight/2;var ts=m.querySelectorAll(".lm-tab");ts.forEach(function(x){x.addEventListener("click",function(){ts.forEach(function(y){var o=y===x;y.setAttribute("aria-selected",o);document.getElementById(y.getAttribute("aria-controls")).hidden=!o})})});function s(o){b.classList.toggle("menu-open",o);t.setAttribute("aria-expanded",o)}t.addEventListener("click",function(e){e.stopPropagation();s(!b.classList.contains("menu-open"))});document.addEventListener("click",function(e){if(b.classList.contains("menu-open")&&!m.contains(e.target))s(false)});document.addEventListener("keydown",function(e){if(e.key==="Escape")s(false)})})();</script>
-<main class="lab-main">
+<main class="lab-main wide-text">
 
 <section class="hero art-hero art-lm7">
   <svg id="lm-hero-bg" class="hero-art" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
@@ -134,42 +134,76 @@
     </ul>
 
     <h3 class="section-title" style="font-size:1.15rem; margin-top:1.6rem;">Query expansion can fail: query drift</h3>
-    <p class="section-lede">For <i>jaguar speed</i>, possible expansion terms are car, engine, animal, cat, wildlife. If the user meant the animal, adding vehicle-related terms creates <b>query drift</b>: the expansion changes the meaning of the original information need. <i>python memory</i> → <i>python programming language snake reptile memory</i> mixes unrelated senses. Query expansion is not automatically beneficial: <b>the source and the weighting of expansion terms matter</b>.</p>
-
-    <h4 style="margin:1.4rem 0 0.4rem;">Try it: expand a query</h4>
-    <p class="section-lede">Thirteen short invented documents; a document scores 1 for each original query term it contains and \(w\) for each expansion term. Tick expansion terms from a small thesaurus (grouped by word sense) and watch recall and precision. The relevant documents (green) follow the sense the user meant.</p>
-    <div class="playground">
-      <div class="pg-controls"><div class="strategy-pick" id="qe-q"></div></div>
-      <p class="qe-need" id="qe-need"></p>
-      <div id="qe-terms" class="qe-terms"></div>
-      <div class="pg-controls" style="margin-top:0.6rem;">
-        <div class="beam-control show" style="margin:0;"><label for="qe-w">weight of expansion terms \(w\)</label><input type="range" id="qe-w" min="0.1" max="1" value="0.5" step="0.1"><span class="val" id="qe-w-val">0.5</span></div>
-      </div>
-      <div class="pg-grid">
-        <div id="qe-list"></div>
-        <div class="al-out" id="qe-out"></div>
+    <div class="qd-row">
+      <p class="section-lede">For <span class="qd-query" title="the query">jaguar speed</span>, possible expansion terms are <mark class="qd-t car">car</mark>, <mark class="qd-t car">engine</mark>, <mark class="qd-t animal">animal</mark>, <mark class="qd-t animal">cat</mark>, <mark class="qd-t animal">wildlife</mark>. If the user meant the animal, adding vehicle-related terms creates <b>query drift</b>: the expansion changes the meaning of the original information need.</p>
+      <div class="qd-pics">
+        <figure class="qd-pic"><img src="../assets/lab07/jaguar-animal.jpg" alt="A jaguar walking along a river bank" loading="lazy"><figcaption><b>jaguar, the animal</b><a class="qd-credit" href="https://commons.wikimedia.org/wiki/File:Jaguar_(Panthera_onca_palustris)_male_Three_Brothers_River_2.jpg">Charles J. Sharp, CC BY-SA 4.0</a></figcaption></figure>
+        <figure class="qd-pic"><img src="../assets/lab07/jaguar-car.jpg" alt="A silver Jaguar F-Type convertible" loading="lazy"><figcaption><b>Jaguar, the car</b><a class="qd-credit" href="https://commons.wikimedia.org/wiki/File:2020_Jaguar_F-Type_Convertible_IMG_5821.jpg">Alexander Migl, CC BY-SA 4.0</a></figcaption></figure>
       </div>
     </div>
+    <p class="section-lede">Query expansion is not automatically beneficial: <b>the source and the weighting of expansion terms matter</b>.</p>
   </section>
 
   <!-- ===== PART III: RELEVANCE FEEDBACK AND ROCCHIO ===== -->
   <section class="block algo-section dfs" id="rf">
     <span class="badge dfs" style="margin-bottom:0.6rem; display:inline-block;">Part III</span>
     <h2 class="section-title">Relevance feedback and Rocchio</h2>
-    <p class="section-lede"><b>Relevance feedback</b> uses information about which retrieved documents are relevant. It is one of the classical interactive ideas in IR.</p>
-    <div class="rr-pipe">query → retrieve documents → user marks relevant / non-relevant → modify query → retrieve again</div>
-    <ul class="concept-list" style="margin-top:1rem;">
-      <li><b>Explicit relevance feedback</b>: the user tells the system "D1 relevant, D2 not relevant, D3 relevant", and the system uses these labels to move the query toward relevant documents and away from non-relevant ones.</li>
-      <li><b>Vector-space intuition</b>: recall the query and document vectors of <a href="lab04-ranked-retrieval.html">Lab 04</a>. If relevant documents cluster in one area of the vector space, move the query vector toward them; if non-relevant ones cluster elsewhere, move away from them.</li>
+    <p class="section-lede">In the previous labs, we learned how to collect, preprocess, index, rank and evaluate documents. However, even a well-designed retrieval system may return irrelevant documents or miss relevant ones because the initial query does not fully capture the user's information need. <mark class="qd-t rf-q">Instead of treating retrieval as a one-time process, can we use information from the retrieved documents to improve the next search?</mark> This is the motivation behind <b>relevance feedback</b>.</p>
+
+    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.6rem;">What problem does Rocchio solve?</h3>
+    <p class="section-lede">After a user submits a query, the system retrieves documents. Some are relevant, some are not. The user gives feedback:</p>
+    <ul class="concept-list rf-marks">
+      <li><span class="rf-ok">✔</span> <b>relevant</b> documents</li>
+      <li><span class="rf-no">✘</span> <b>non-relevant</b> documents</li>
     </ul>
+    <p class="section-lede" style="margin-top:1rem;">Rocchio tells us <b>how to change the query</b> so that the next search gives better results.</p>
+
+    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.6rem;">Core idea</h3>
+    <p class="section-lede">Move the query vector:</p>
+    <ul class="concept-list">
+      <li><b>toward</b> the relevant documents;</li>
+      <li><b>away from</b> the non-relevant documents.</li>
+    </ul>
+    <p class="section-lede" style="margin-top:1rem;">Why does this make sense? Recall the query and document vectors of <a href="lab04-ranked-retrieval.html">Lab 04</a>: relevant documents tend to cluster in one region of the vector space, and non-relevant documents lie elsewhere.</p>
     <div class="def-mac" role="note" aria-labelledby="def-rocchio-algorithm">
       <div class="def-mac-bar"><span class="def-mac-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="def-mac-title">Definition</span></div>
       <div class="def-mac-body">
       <p class="def-mac-term" id="def-rocchio-algorithm">Rocchio algorithm</p>
+      <p>A relevance feedback method in the vector space model: it <b>moves the query vector toward the centroid of the relevant documents and away from the centroid of the non-relevant documents</b>, with weights for each part.</p>
       <div class="math-block">\[ \vec{q}_{new} = \alpha\,\vec{q}_{old} + \frac{\beta}{|D_r|} \sum_{d \in D_r} \vec{d} \;-\; \frac{\gamma}{|D_{nr}|} \sum_{d \in D_{nr}} \vec{d} \]</div>
       <p>\(\vec{q}_{old}\) = original query vector; \(D_r\), \(D_{nr}\) = relevant and non-relevant documents; \(\alpha\), \(\beta\), \(\gamma\) = weights of the original query, the relevant documents and the non-relevant documents. Geometrically: start from the original query, <b>move toward the relevant-document centroid</b>, <b>move away from the non-relevant centroid</b>. This is more important than memorizing the formula.</p>
       </div>
     </div>
+
+    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">A worked example</h3>
+    <p class="section-lede">Two terms, <i>machine</i> and <i>learning</i>, so every vector is (machine, learning). Take \(\alpha = 1\), \(\beta = 0.75\), \(\gamma = 0.25\).</p>
+    <div class="qd-row rx-row">
+      <ol class="concept-list steps">
+        <li><b>Original query</b>: \(\vec{q} = (1, 0)\), only <i>machine</i>.</li>
+        <li><b>Relevant documents</b>: \(\vec{d}_1 = (1, 1)\) and \(\vec{d}_2 = (2, 1)\). Their centroid: \(\big((1, 1) + (2, 1)\big) / 2 = (1.5, 1)\).</li>
+        <li><b>Non-relevant document</b>: \(\vec{d}_3 = (0, 2)\).</li>
+        <li><b>Relevant part</b>: \(0.75 \times (1.5, 1) = (1.125, 0.75)\). <b>Non-relevant part</b>: \(0.25 \times (0, 2) = (0, 0.5)\).</li>
+        <li><b>New query</b>: \(\vec{q}_{new} = (1, 0) + (1.125, 0.75) - (0, 0.5) = (2.125, 0.25)\).</li>
+      </ol>
+      <svg class="ml-plot rx-plot" viewBox="0 0 300 252" role="img" aria-label="The query (1, 0) moves to (2.125, 0.25), toward the relevant documents d1 and d2 and away from d3">
+        <defs>
+          <marker id="rx-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="rx-ahf"/></marker>
+          <marker id="rx-ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="rx-ahf2"/></marker>
+        </defs>
+        <line class="axis" x1="40" y1="220" x2="285" y2="220"/><line class="axis" x1="40" y1="220" x2="40" y2="20"/>
+        <text class="tick" x="285" y="212" text-anchor="end">machine</text>
+        <text class="tick" x="14" y="120" text-anchor="middle" transform="rotate(-90 14 120)">learning</text>
+        <text class="tick" x="140" y="236" text-anchor="middle">1</text><text class="tick" x="240" y="236" text-anchor="middle">2</text>
+        <text class="tick" x="32" y="134" text-anchor="end">1</text><text class="tick" x="32" y="44" text-anchor="end">2</text>
+        <circle class="rx-cen" cx="190" cy="130" r="7"/><text class="rx-l r" x="190" y="113" text-anchor="middle">centroid</text>
+        <circle class="rx-d r" cx="140" cy="130" r="6"/><text class="rx-l r" x="128" y="134" text-anchor="end">d<tspan dy="4" font-size="11">1</tspan></text>
+        <circle class="rx-d r" cx="240" cy="130" r="6"/><text class="rx-l r" x="252" y="134">d<tspan dy="4" font-size="11">2</tspan></text>
+        <circle class="rx-d n" cx="40" cy="40" r="6"/><text class="rx-l n" x="52" y="44">d<tspan dy="4" font-size="11">3</tspan></text>
+        <line class="rx-q" x1="40" y1="220" x2="137" y2="220" marker-end="url(#rx-ah)"/><text class="rx-l q" x="88" y="240" text-anchor="middle">q</text>
+        <line class="rx-qn" x1="40" y1="220" x2="250" y2="198" marker-end="url(#rx-ah2)"/><text class="rx-l qn" x="256" y="190">q<tspan dy="3" font-size="10">new</tspan></text>
+      </svg>
+    </div>
+    <p class="section-lede" style="margin-top:1rem;">Result: <i>machine</i> gets a stronger weight (1 → 2.125), and <i>learning</i>, which was not in the query, now has weight 0.25.</p>
     <h4 style="margin:1.4rem 0 0.4rem;">Try it: Rocchio in two dimensions</h4>
     <p class="section-lede">The outline's example: query \([1.0, 0.0]\), relevant centroid \([0.6, 0.8]\), non-relevant centroid \([0.1, 0.9]\). <b>Click a document</b> to cycle it through relevant → non-relevant → unjudged. The dashed arrow is the new query; the list ranks the documents by cosine similarity before and after.</p>
     <div class="playground">
@@ -185,15 +219,42 @@
     </div>
     <p class="caption-note">💡 \(\alpha = 1\), \(\beta = 0.75\), \(\gamma = 0.15\) are the values suggested in Manning, Raghavan &amp; Schütze's <i>Introduction to Information Retrieval</i> (§9.1.1). \(\gamma\) is usually small: relevant documents resemble each other, non-relevant documents are "all the rest" and point in many directions. Negative term weights are usually set to 0.</p>
 
+    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">The relevance feedback loop</h3>
+    <ol class="concept-list steps">
+      <li>Retrieve results for the initial query.</li>
+      <li>The user marks relevant and non-relevant documents.</li>
+      <li>Compute the centroids of the relevant and of the non-relevant documents.</li>
+      <li>Update the query with Rocchio.</li>
+      <li>Rank the documents again with the new query.</li>
+    </ol>
+    <p class="section-lede" style="margin-top:1rem;">Kinds of relevance feedback:</p>
+    <ul class="concept-list">
+      <li><b>Explicit</b>: the user labels the results, e.g. "D1 relevant, D2 not relevant, D3 relevant".</li>
+      <li><b>Pseudo-relevance feedback</b>: no user labels; assume the top-\(k\) documents are relevant (<a href="#prf">Part IV</a>).</li>
+      <li><b>Implicit</b>: use behaviour such as clicks and dwell time as a weaker sign of relevance.</li>
+    </ul>
+
     <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">What does Rocchio really do?</h3>
-    <p class="section-lede">Two things: it <b>reweights</b> the original query terms, and it <b>introduces terms</b> from the relevant documents. The resulting query can contain terms that were not present originally: that is the expansion effect. So relevance feedback is not simply "append synonyms": it changes the query representation.</p>
+    <p class="section-lede">Two things: it <b>reweights</b> the original query terms, and it <b>introduces terms</b> from the relevant documents. This is why it works: relevant documents often contain useful terms the user did not type, and Rocchio adds them automatically. The resulting query can contain terms that were not present originally: that is the expansion effect. So relevance feedback is not simply "append synonyms": it changes the query representation.</p>
     <h4 style="margin:1.4rem 0 0.4rem;">Try it: Rocchio on words</h4>
-    <p class="section-lede">The query <i>car repair</i> over the collection of Part II, as term-frequency vectors normalized to length 1. Mark results relevant (R) or non-relevant (N); the new query's terms appear with their weights (new terms highlighted), and the collection is ranked again with the new query.</p>
+    <p class="section-lede">The query <i>car repair</i> over thirteen short invented documents, as term-frequency vectors normalized to length 1. Mark results relevant (R) or non-relevant (N); the new query's terms appear with their weights (new terms highlighted), and the collection is ranked again with the new query.</p>
     <div class="playground">
       <div class="pg-grid">
         <div id="rf-docs"></div>
         <div class="al-out" id="rf-out"></div>
       </div>
+    </div>
+
+    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">Advantages and limitations</h3>
+    <div class="table-wrap">
+      <table class="summary">
+        <thead><tr><th>✅ Advantages</th><th>❌ Limitations</th></tr></thead>
+        <tbody>
+          <tr><td>Simple and fast: a weighted sum of vectors.</td><td>Needs relevance judgments: someone has to mark documents.</td></tr>
+          <tr><td>Improves recall.</td><td>Assumes relevant documents sit together in one region of the vector space.</td></tr>
+          <tr><td>Expands the query automatically with terms from the relevant documents.</td><td>Can drift if the feedback is wrong.</td></tr>
+        </tbody>
+      </table>
     </div>
   </section>
 
