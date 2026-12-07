@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lab 08 — Language Modeling | Class Notes</title>
+<meta name="description" content="Interactive notes on language models for retrieval: the query as a sample of a document, n-gram language models and the Markov assumption, perplexity, Laplace and Good–Turing smoothing, backoff and interpolation, and query-likelihood retrieval with Jelinek–Mercer smoothing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../style.css">
+<script src="../theme.js"></script>
+</head>
+<body>
+
+<header class="site-nav">
+  <button class="side-toggle" type="button" aria-controls="lab-menu" aria-expanded="false" aria-label="Labs menu"><span></span></button>
+  <a class="brand" href="../index.html"><span class="dot"></span> Class Notes</a>
+  <nav><a href="../index.html">Home</a></nav>
+  <button class="theme-toggle" type="button" aria-label="Switch colour theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+
+<div class="lab-layout">
+  <aside class="lab-menu" id="lab-menu" aria-label="Contents">
+    <div class="lm-tabs" role="tablist" aria-label="Menus">
+      <button class="lm-tab" type="button" role="tab" id="lm-t-notes" aria-controls="lm-notes" aria-selected="true">Class notes</button>
+      <button class="lm-tab" type="button" role="tab" id="lm-t-quiz" aria-controls="lm-quiz" aria-selected="false">Quizzes</button>
+    </div>
+    <div class="lm-panel" id="lm-notes" role="tabpanel" aria-labelledby="lm-t-notes">
+    <ol>
+      <li><a href="lab00-introduction.html"><span class="lm-n">00</span>Introduction</a></li>
+      <li><a href="lab01-inverted-index.html"><span class="lm-n">01</span>Inverted Index and Boolean Queries</a></li>
+      <li><a href="lab02-text-preprocessing.html"><span class="lm-n">02</span>Text Preprocessing</a></li>
+      <li><a href="lab03-spelling-correction.html"><span class="lm-n">03</span>Spelling Correction</a></li>
+      <li><a href="lab04-ranked-retrieval.html"><span class="lm-n">04</span>Ranked Retrieval: TF-IDF and BM25</a></li>
+      <li><a href="lab05-evaluation.html"><span class="lm-n">05</span>Evaluating IR Systems</a></li>
+      <li><a href="lab06-crawling-pagerank.html"><span class="lm-n">06</span>Web Crawling and Scraping</a></li>
+      <li><a href="lab061-working-example.html"><span class="lm-n">06.1</span>Working Example</a></li>
+      <li><a href="lab07-query-expansion.html"><span class="lm-n">07</span>Query Expansion and Relevance Feedback</a></li>
+      <li><a href="lab08-language-models.html" aria-current="page"><span class="lm-n">08</span>Language Modeling</a></li>
+      <li><a href="lab09-dense-retrieval.html"><span class="lm-n">09</span>Neural Text Representations</a></li>
+      <li><a href="lab10-sentence-embeddings.html"><span class="lm-n">10</span>Sentence Embeddings and Semantic Search</a></li>
+      <li><a href="lab11-ann-faiss.html"><span class="lm-n">11</span>Dense Retrieval and Vector Databases</a></li>
+      <li><a href="lab12-hybrid-reranking.html"><span class="lm-n">12</span>Hybrid Retrieval and Reranking</a></li>
+      <li><a href="lab13-rag.html"><span class="lm-n">13</span>Retrieval-Augmented Generation</a></li>
+      <li><a href="lab14-rag-evaluation.html"><span class="lm-n">14</span>Evaluating RAG Systems</a></li>
+    </ol>
+    </div>
+    <div class="lm-panel" id="lm-quiz" role="tabpanel" aria-labelledby="lm-t-quiz" hidden>
+    <ol>
+      <li><a href="lab01-quiz.html"><span class="lm-n">01</span>Inverted Index and Boolean Queries</a></li>
+      <li><a href="lab05-quiz.html"><span class="lm-n">05</span>Evaluating IR Systems</a></li>
+    </ol>
+    <p class="lm-note">A quiz follows each lab; more are on the way.</p>
+    </div>
+  </aside>
+  <script>(function(){var b=document.body,t=document.querySelector(".side-toggle"),m=document.getElementById("lab-menu"),c=m.querySelector("[aria-current]");if(c&&m.scrollHeight>m.clientHeight)m.scrollTop=c.offsetTop-m.clientHeight/2;var ts=m.querySelectorAll(".lm-tab");ts.forEach(function(x){x.addEventListener("click",function(){ts.forEach(function(y){var o=y===x;y.setAttribute("aria-selected",o);document.getElementById(y.getAttribute("aria-controls")).hidden=!o})})});function s(o){b.classList.toggle("menu-open",o);t.setAttribute("aria-expanded",o)}t.addEventListener("click",function(e){e.stopPropagation();s(!b.classList.contains("menu-open"))});document.addEventListener("click",function(e){if(b.classList.contains("menu-open")&&!m.contains(e.target))s(false)});document.addEventListener("keydown",function(e){if(e.key==="Escape")s(false)})})();</script>
+<main class="lab-main wide-text">
+
+<section class="hero art-hero art-lm7">
+  <svg id="lm-hero-bg" class="hero-art" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+  <div class="wrap">
+    <p class="eyebrow">Lab 08</p>
+    <h1>Language Modeling</h1>
+    <div class="badges">
+      <span class="badge ids">n-grams</span>
+      <span class="badge dfs">Perplexity</span>
+      <span class="badge bfs">Smoothing</span>
+      <span class="badge ucs">Query likelihood</span>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+
+  <!-- work-in-progress notice: remove from a lab once it is finished -->
+  <div class="wip-note" role="note"><span class="wip-tag">Work in progress</span> These notes are still being written and reviewed: content may change, and some parts may still contain mistakes.</div>
+
+  <!-- ===== PART I: A PROBABILISTIC VIEW OF RETRIEVAL ===== -->
+  <section class="block algo-section bfs" id="idea">
+    <span class="badge bfs" style="margin-bottom:0.6rem; display:inline-block;">Part I</span>
+    <h2 class="section-title">A probabilistic view of retrieval</h2>
+    <p class="section-lede" style="margin-top:1rem;">In <a href="lab07-query-expansion.html">Lab 07</a> we changed the query. Instead of modifying the query, <mark class="qd-t rf-q">can we build a <b>probabilistic model of the document</b> and ask how likely it is to produce the query?</mark></p>
+    <div class="qd-row rx-row">
+  <p class="section-lede">Why ask it this way? When we search, we picture the document we want and type a few words we expect it to contain. The query is a <b>small sample of words from that imagined document</b>. So the system turns the question around: which of the real documents was most likely to produce these words?</p>
+      <figure class="rx-fig ut-fig">
+        <svg class="ml-plot" viewBox="0 0 320 240" role="img" aria-label="A user imagines the page they hope to find and types two of its words, wing and drag, as the query">
+          <defs><marker id="ut-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ut-ahf"/></marker></defs>
+          <rect class="ut-bubble" x="112" y="6" width="200" height="150" rx="30"/>
+          <circle class="ut-bubble" cx="104" cy="150" r="7"/><circle class="ut-bubble" cx="90" cy="164" r="5"/><circle class="ut-bubble" cx="79" cy="175" r="3.5"/>
+          <text class="ut-lab" x="212" y="26" text-anchor="middle">the page I hope to find</text>
+          <rect class="ut-doc" x="140" y="36" width="144" height="108" rx="6"/>
+          <g class="ut-chip"><rect x="150" y="46" width="58" height="17" rx="4"/><text x="179.0" y="59" text-anchor="middle">aircraft</text></g><line class="ut-ln" x1="214" y1="54" x2="274" y2="54"/>
+          <line class="ut-ln" x1="150" y1="76" x2="188" y2="76"/><g class="ut-chip w"><rect x="192" y="68" width="40" height="17" rx="4"/><text x="212.0" y="81" text-anchor="middle">wing</text></g><line class="ut-ln" x1="238" y1="76" x2="274" y2="76"/>
+          <g class="ut-chip d"><rect x="150" y="90" width="38" height="17" rx="4"/><text x="169.0" y="103" text-anchor="middle">drag</text></g><line class="ut-ln" x1="194" y1="98" x2="226" y2="98"/><g class="ut-chip"><rect x="230" y="90" width="34" height="17" rx="4"/><text x="247.0" y="103" text-anchor="middle">lift</text></g>
+          <line class="ut-ln" x1="150" y1="120" x2="274" y2="120"/>
+          <path class="ut-arr" d="M212,86 C212,150 214,170 212,192" marker-end="url(#ut-ah)"/>
+          <path class="ut-arr" d="M169,108 C166,150 176,175 186,192" marker-end="url(#ut-ah)"/>
+          <circle class="ut-person" cx="52" cy="192" r="17"/>
+          <path class="ut-person" d="M20,240 Q20,212 52,212 Q84,212 84,240 Z"/>
+          <rect class="ut-q" x="148" y="196" width="150" height="32" rx="16"/>
+          <circle class="ut-mag" cx="167" cy="210" r="5.5"/><line class="ut-mag" x1="171" y1="214" x2="176" y2="219"/>
+          <text class="ut-qt" x="184" y="217">wing drag</text>
+        </svg>
+        <figcaption>The user pictures the page they hope to find and types a few of its words as the query.</figcaption>
+      </figure>
+    </div>
+    <p class="section-lede"><b>Produce</b> means: put all the words of the document in a bag. Draw a word at random, write it down, put it back, and draw again. How likely is it that the draws spell out the query? For the query <span class="qd-query" title="the query">wing drag</span>:</p>
+    <div class="lp-wrap">
+        <div class="lp-doc">
+          <span class="pa-t">d1: "wing wing drag flow"</span>
+          <div class="lp-bag"><span class="pa-tok lp-wing">wing</span><span class="pa-tok lp-wing">wing</span><span class="pa-tok lp-drag">drag</span><span class="pa-tok">flow</span></div>
+          <ol class="lp-draw"><li>draw <span class="pa-tok lp-wing">wing</span>: 2 of 4 tiles → <b>2/4</b></li><li>draw <span class="pa-tok lp-drag">drag</span>: 1 of 4 tiles → <b>1/4</b></li></ol>
+          <div class="lp-res">\(P(\text{wing drag} \mid d_1) = \frac{2}{4} \cdot \frac{1}{4} = 0.125\)</div>
+        </div>
+        <div class="lp-doc">
+          <span class="pa-t">d2: "engine fuel wing pump drag valve"</span>
+          <div class="lp-bag"><span class="pa-tok">engine</span><span class="pa-tok">fuel</span><span class="pa-tok lp-wing">wing</span><span class="pa-tok">pump</span><span class="pa-tok lp-drag">drag</span><span class="pa-tok">valve</span></div>
+          <ol class="lp-draw"><li>draw <span class="pa-tok lp-wing">wing</span>: 1 of 6 tiles → <b>1/6</b></li><li>draw <span class="pa-tok lp-drag">drag</span>: 1 of 6 tiles → <b>1/6</b></li></ol>
+          <div class="lp-res">\(P(\text{wing drag} \mid d_2) = \frac{1}{6} \cdot \frac{1}{6} \approx 0.028\)</div>
+        </div>
+    </div>
+    <p class="caption-note">💡 d1 is much more likely to produce <i>wing drag</i> (0.125 against 0.028), so d1 is ranked first. The bag with its word probabilities is the document's <b>language model</b>, and ranking by this probability is the query-likelihood model of <a href="#ql">Part IV</a>.</p>
+    <p class="section-lede" style="margin-top:1rem;">That leads to language-model retrieval. First, what a language model is.</p>
+  </section>
+
+  <!-- ===== PART II: LANGUAGE MODELS ===== -->
+  <section class="block algo-section ids" id="lm">
+    <span class="badge ids" style="margin-bottom:0.6rem; display:inline-block;">Part II</span>
+    <h2 class="section-title">Language models</h2>
+    <div class="def-mac" role="note" aria-labelledby="def-language-model">
+      <div class="def-mac-bar"><span class="def-mac-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="def-mac-title">Definition</span></div>
+      <div class="def-mac-body">
+      <p class="def-mac-term" id="def-language-model">Language model</p>
+      <p>A probabilistic model that assigns probabilities to terms or sequences: it <b>predicts the probability that a sequence of tokens belongs to a language</b>.</p>
+      </div>
+    </div>
+    <ul class="concept-list" style="margin-top:1rem;">
+      <li>Language models can <b>score and sort</b> sentences: P(I like apples) ≫ P(I lick apples). They encode some <b>grammaticality</b>: P(I was going to call) ≫ P(I will going to call).</li>
+    </ul>
+
+    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.6rem;">First shot: the chain rule of probability</h3>
+    <div class="math-block">\[ P(w_1, \ldots, w_n) = \prod_{i=1}^{n} P(w_i \mid w_1, \ldots, w_{i-1}) \]</div>
+    <p class="section-lede">For the sentence <mark class="qd-t rf-q">I want some sugar in my coffee</mark>, each word is predicted from <b>all the words before it</b>, and the probabilities are multiplied:</p>
+    <div class="cr-chain">
+      <div class="cr-row"><span class="cr-op"></span><span class="cr-p">P(</span><span class="pa-tok cr-w">I</span><span class="cr-p">)</span></div>
+      <div class="cr-row"><span class="cr-op">×</span><span class="cr-p">P(</span><span class="pa-tok cr-w">want</span><span class="cr-bar">|</span><span class="pa-tok cr-c">I</span><span class="cr-p">)</span></div>
+      <div class="cr-row"><span class="cr-op">×</span><span class="cr-p">P(</span><span class="pa-tok cr-w">some</span><span class="cr-bar">|</span><span class="pa-tok cr-c">I</span><span class="pa-tok cr-c">want</span><span class="cr-p">)</span></div>
+      <div class="cr-row"><span class="cr-op">×</span><span class="cr-p">P(</span><span class="pa-tok cr-w">sugar</span><span class="cr-bar">|</span><span class="pa-tok cr-c">I</span><span class="pa-tok cr-c">want</span><span class="pa-tok cr-c">some</span><span class="cr-p">)</span></div>
+      <div class="cr-row"><span class="cr-op">×</span><span class="cr-p">P(</span><span class="pa-tok cr-w">in</span><span class="cr-bar">|</span><span class="pa-tok cr-c">I</span><span class="pa-tok cr-c">want</span><span class="pa-tok cr-c">some</span><span class="pa-tok cr-c">sugar</span><span class="cr-p">)</span></div>
+      <div class="cr-row"><span class="cr-op">×</span><span class="cr-p">P(</span><span class="pa-tok cr-w">my</span><span class="cr-bar">|</span><span class="pa-tok cr-c">I</span><span class="pa-tok cr-c">want</span><span class="pa-tok cr-c">some</span><span class="pa-tok cr-c">sugar</span><span class="pa-tok cr-c">in</span><span class="cr-p">)</span></div>
+      <div class="cr-row"><span class="cr-op">×</span><span class="cr-p">P(</span><span class="pa-tok cr-w">coffee</span><span class="cr-bar">|</span><span class="pa-tok cr-c">I</span><span class="pa-tok cr-c">want</span><span class="pa-tok cr-c">some</span><span class="pa-tok cr-c">sugar</span><span class="pa-tok cr-c">in</span><span class="pa-tok cr-c">my</span><span class="cr-p">)</span></div>
+      <div class="cr-row cr-total"><span class="cr-op">=</span><span class="cr-p">P(I, want, some, sugar, in, my, coffee)</span></div>
+    </div>
+    <p class="section-lede" style="margin-top:1rem;">Estimate each factor by <b>counting in a corpus</b>. A tiny corpus of four sentences (18 words):</p>
+    <ol class="tc-corpus">
+      <li>I want some tea</li>
+      <li>I want a coffee</li>
+      <li>you want some sugar</li>
+      <li>I like sugar in my coffee</li>
+    </ol>
+    <p class="section-lede">"I" occurs 3 times, and twice it is followed by "want", so \(P(\text{want} \mid \text{I}) = \frac{count(\text{I want})}{count(\text{I})} = \frac{2}{3}\). In the same way, \(P(\text{some} \mid \text{I want}) = \frac{1}{2}\).</p>
+    <p class="section-lede"><b>Problem</b>: every word of <mark class="qd-t rf-q">I want some sugar in my coffee</mark> occurs in the corpus, but the sequence "I want some sugar" never does, so \(P(\text{sugar} \mid \text{I want some}) = \frac{0}{1}\) and <mark class="qd-t bad">the whole sentence gets probability 0</mark>. A bigger corpus helps, but not enough: there are too many possible sentences, and we will never see all of them often enough.</p>
+
+    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">The Markov assumption: n-grams</h3>
+    <p class="section-lede">The longer sequences we want to estimate, the rarer they will be.</p>
+    <div class="mk-ladder">
+      <span class="pa-t">how often each history occurs</span>
+      <div class="mk-row"><span class="mk-h"><span class="pa-tok cr-c">I</span></span><span class="mk-bar"><i style="width:100%"></i></span><span class="mk-n">3</span></div><div class="mk-row"><span class="mk-h"><span class="pa-tok cr-c">I</span><span class="pa-tok cr-c">want</span></span><span class="mk-bar"><i style="width:67%"></i></span><span class="mk-n">2</span></div><div class="mk-row"><span class="mk-h"><span class="pa-tok cr-c">I</span><span class="pa-tok cr-c">want</span><span class="pa-tok cr-c">some</span></span><span class="mk-bar"><i style="width:33%"></i></span><span class="mk-n">1</span></div><div class="mk-row"><span class="mk-h"><span class="pa-tok cr-c">I</span><span class="pa-tok cr-c">want</span><span class="pa-tok cr-c">some</span><span class="pa-tok cr-c">sugar</span></span><span class="mk-bar"><i style="width:0%"></i></span><span class="mk-n zero">0</span></div>
+    </div>
+    <p class="section-lede" style="margin-top:1rem;">Long histories are rare, so their counts are 0 or very small, and the estimates are useless. The fix is the <b>Markov assumption</b>: <mark class="qd-t rf-q">to predict the next word, look only at the last few words, and forget the rest of the history</mark>. Short sequences occur often enough to be counted.</p>
+    <p class="section-lede">With only the previous word (a <b>bigram</b> model), the same sentence becomes:</p>
+    <div class="cr-chain">
+      <div class="cr-row"><span class="cr-op"></span><span class="cr-p">P(</span><span class="pa-tok cr-w">I</span><span class="cr-p">)</span></div>
+      <div class="cr-row"><span class="cr-op">×</span><span class="cr-p">P(</span><span class="pa-tok cr-w">want</span><span class="cr-bar">|</span><span class="pa-tok cr-c">I</span><span class="cr-p">)</span></div>
+      <div class="cr-row"><span class="cr-op">×</span><span class="cr-p">P(</span><span class="pa-tok cr-w">some</span><span class="cr-bar">|</span><span class="pa-tok cr-c gone">I</span><span class="pa-tok cr-c">want</span><span class="cr-p">)</span></div>
+      <div class="cr-row"><span class="cr-op">×</span><span class="cr-p">P(</span><span class="pa-tok cr-w">sugar</span><span class="cr-bar">|</span><span class="pa-tok cr-c gone">I</span><span class="pa-tok cr-c gone">want</span><span class="pa-tok cr-c">some</span><span class="cr-p">)</span></div>
+      <div class="cr-row"><span class="cr-op">×</span><span class="cr-p">P(</span><span class="pa-tok cr-w">in</span><span class="cr-bar">|</span><span class="pa-tok cr-c gone">I</span><span class="pa-tok cr-c gone">want</span><span class="pa-tok cr-c gone">some</span><span class="pa-tok cr-c">sugar</span><span class="cr-p">)</span></div>
+      <div class="cr-row"><span class="cr-op">×</span><span class="cr-p">P(</span><span class="pa-tok cr-w">my</span><span class="cr-bar">|</span><span class="pa-tok cr-c gone">I</span><span class="pa-tok cr-c gone">want</span><span class="pa-tok cr-c gone">some</span><span class="pa-tok cr-c gone">sugar</span><span class="pa-tok cr-c">in</span><span class="cr-p">)</span></div>
+      <div class="cr-row"><span class="cr-op">×</span><span class="cr-p">P(</span><span class="pa-tok cr-w">coffee</span><span class="cr-bar">|</span><span class="pa-tok cr-c gone">I</span><span class="pa-tok cr-c gone">want</span><span class="pa-tok cr-c gone">some</span><span class="pa-tok cr-c gone">sugar</span><span class="pa-tok cr-c gone">in</span><span class="pa-tok cr-c">my</span><span class="cr-p">)</span></div>
+    </div>
+    <p class="section-lede" style="margin-top:1rem;">Every factor can now be counted in the tiny corpus. For example, \(P(\text{sugar} \mid \text{some}) = \frac{1}{2}\): "some" is followed once by "tea" and once by "sugar". No factor is 0, so the sentence gets a probability above 0, although it never appears in the corpus.</p>
+    <h4 style="margin:1.4rem 0 0.4rem;">How much history to keep?</h4>
+    <div class="table-wrap">
+      <table class="summary mk-tab">
+        <thead><tr><th>model</th><th>history kept</th><th>P(coffee | I want some sugar in my) ≈</th></tr></thead>
+        <tbody>
+          <tr><td><b>unigram</b></td><td>none</td><td>P(coffee)</td></tr>
+          <tr><td><b>bigram</b></td><td>1 word</td><td>P(coffee | my)</td></tr>
+          <tr><td><b>trigram</b></td><td>2 words</td><td>P(coffee | in my)</td></tr>
+          <tr><td><b>n-gram</b></td><td>n − 1 words</td><td>\(P(w_i \mid w_{i-n+1}, \ldots, w_{i-1})\)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="concept-list" style="margin-top:1rem;">
+      <li><b>More history</b>: more context and more precise predictions, but rarer counts: the problem we started with.</li>
+      <li><b>Less history</b>: reliable counts, but the context is lost. A unigram model cannot tell "I like apples" from "apples like I".</li>
+    </ul>
+    <p class="section-lede" style="margin-top:1rem;">As a formula, keeping only the last \(k\) words:</p>
+    <div class="math-block">\[ P(w_i \mid w_1, \ldots, w_{i-1}) \;\approx\; P(w_i \mid w_{i-k}, \ldots, w_{i-1}) \]</div>
+    <p class="section-lede">so the chain rule becomes</p>
+    <div class="math-block">\[ P(w_1, \ldots, w_n) \;\approx\; \prod_{i=1}^{n} P(w_i \mid w_{i-k}, \ldots, w_{i-1}) \]</div>
+    <p class="section-lede">A bigram model keeps \(k = 1\) word, a trigram model \(k = 2\). For bigrams: \(P(w_1, \ldots, w_n) \approx \prod_{i} P(w_i \mid w_{i-1})\).</p>
+    <div class="def-mac" role="note" aria-labelledby="def-maximum-likelihood-estimate-bigram">
+      <div class="def-mac-bar"><span class="def-mac-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="def-mac-title">Definition</span></div>
+      <div class="def-mac-body">
+      <p class="def-mac-term" id="def-maximum-likelihood-estimate-bigram">Maximum-likelihood estimate (bigram)</p>
+      <div class="math-block">\[ P(w_i \mid w_{i-1}) = \frac{c(w_{i-1}, w_i)}{c(w_{i-1})} \]</div>
+      <p>The count of the pair divided by the count of the first word. Sentences are padded with a start symbol [s] and an end symbol [/s], so that the first word and the end of the sentence are predicted too.</p>
+      </div>
+    </div>
+
+    <h4 style="margin:1.4rem 0 0.4rem;">Try it: a bigram model</h4>
+    <p class="section-lede">Trained on the notebook's five sentences (edit them if you like). Click a word in the table to see what follows it; type a sentence to score it. The smoothing options are explained in <a href="#smooth">Part III</a>.</p>
+    <div class="playground" id="bg">
+      <div class="bg-grid">
+        <div><label class="ii-lbl" for="bg-train">training sentences, one per line</label><textarea id="bg-train" class="ii-text" rows="6" spellcheck="false"></textarea></div>
+        <div>
+          <label class="ii-lbl" for="bg-test">sentence to score</label><input id="bg-test" class="ii-input" spellcheck="false" autocomplete="off">
+          <div class="pg-controls" style="margin:0.6rem 0 0;"><div class="strategy-pick" id="bg-sm"></div></div>
+          <div class="beam-control" id="bg-beta-row" style="margin-top:0.5rem;"><label for="bg-beta">\(\beta\)</label><input type="range" id="bg-beta" min="0.05" max="2" value="0.5" step="0.05"><span class="val" id="bg-beta-val">0.5</span></div>
+        </div>
+      </div>
+      <div class="fig-scroll" style="margin-top:0.9rem;"><table class="bg-mat" id="bg-mat"></table></div>
+      <div class="al-out" id="bg-out" style="margin-top:0.9rem;"></div>
+    </div>
+    <div class="dt-ex-list" style="margin-top:1rem;">
+      <details class="dt-ex"><summary><span class="dt-ex-no">1</span><span class="dt-ex-q">What is the downside of using a unigram model?</span></summary>
+        <div class="dt-ex-sol"><p>It ignores word order and context completely: P(I like apples) = P(apples like I), and the most probable "next word" is always the same. It cannot tell good sentences from shuffled ones.</p></div></details>
+      <details class="dt-ex"><summary><span class="dt-ex-no">2</span><span class="dt-ex-q">With the bigram model of the five sentences, what is the most probable next word for (1) [s] Sam …, (2) [s] Sam I do …, (3) [s] Sam I am Sam …, (4) [s] do I like …?</span></summary>
+        <div class="dt-ex-sol"><p>Only the last word matters. (1) after Sam: <b>I</b> (3/5; [/s] 2/5). (2) after do: a tie, <b>I</b> or <b>like</b> (1/2 each). (3) after Sam again: <b>I</b> (3/5). (4) after like: <b>[/s]</b> (2/3; Sam 1/3).</p></div></details>
+      <details class="dt-ex"><summary><span class="dt-ex-no">3</span><span class="dt-ex-q">Which sentence is better: (5) [s] Sam I do I like [/s], (6) [s] Sam I am [/s], (7) [s] I do like Sam I am [/s]?</span></summary>
+        <div class="dt-ex-sol"><div class="ex-bg"><div class="ex-bg-s"><p class="ex-bg-h"><b>(5)</b> <code>[s] Sam I do I like [/s]</code></p><table class="ex-bg-t"><thead><tr><th>bigram</th><th>probability</th></tr></thead><tbody><tr><td><code>[s] Sam</code></td><td>P(Sam | [s]) = 3/5</td></tr><tr><td><code>Sam I</code></td><td>P(I | Sam) = 3/5</td></tr><tr><td><code>I do</code></td><td>P(do | I) = 1/5</td></tr><tr><td><code>do I</code></td><td>P(I | do) = 1/2</td></tr><tr><td><code>I like</code></td><td>P(like | I) = 2/5</td></tr><tr><td><code>like [/s]</code></td><td>P([/s] | like) = 2/3</td></tr></tbody></table><p class="ex-bg-p">\(\frac{3}{5} \cdot \frac{3}{5} \cdot \frac{1}{5} \cdot \frac{1}{2} \cdot \frac{2}{5} \cdot \frac{2}{3} = 0.0096\)</p></div><div class="ex-bg-s"><p class="ex-bg-h"><b>(6)</b> <code>[s] Sam I am [/s]</code></p><table class="ex-bg-t"><thead><tr><th>bigram</th><th>probability</th></tr></thead><tbody><tr><td><code>[s] Sam</code></td><td>P(Sam | [s]) = 3/5</td></tr><tr><td><code>Sam I</code></td><td>P(I | Sam) = 3/5</td></tr><tr><td><code>I am</code></td><td>P(am | I) = 2/5</td></tr><tr><td><code>am [/s]</code></td><td>P([/s] | am) = 1/2</td></tr></tbody></table><p class="ex-bg-p">\(\frac{3}{5} \cdot \frac{3}{5} \cdot \frac{2}{5} \cdot \frac{1}{2} = 0.072\)</p></div><div class="ex-bg-s"><p class="ex-bg-h"><b>(7)</b> <code>[s] I do like Sam I am [/s]</code></p><table class="ex-bg-t"><thead><tr><th>bigram</th><th>probability</th></tr></thead><tbody><tr><td><code>[s] I</code></td><td>P(I | [s]) = 1/5</td></tr><tr><td><code>I do</code></td><td>P(do | I) = 1/5</td></tr><tr><td><code>do like</code></td><td>P(like | do) = 1/2</td></tr><tr><td><code>like Sam</code></td><td>P(Sam | like) = 1/3</td></tr><tr><td><code>Sam I</code></td><td>P(I | Sam) = 3/5</td></tr><tr><td><code>I am</code></td><td>P(am | I) = 2/5</td></tr><tr><td><code>am [/s]</code></td><td>P([/s] | am) = 1/2</td></tr></tbody></table><p class="ex-bg-p">\(\frac{1}{5} \cdot \frac{1}{5} \cdot \frac{1}{2} \cdot \frac{1}{3} \cdot \frac{3}{5} \cdot \frac{2}{5} \cdot \frac{1}{2} = 0.0008\)</p></div></div><p><b>(6) is the best sentence</b>: 0.072, against 0.0096 for (5) and 0.0008 for (7). Longer sentences multiply more factors below 1, so raw probabilities favour short sentences; perplexity (below) normalizes by length.</p></div></details>
+    </div>
+
+    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">Problem 1: underflow</h3>
+    <p class="section-lede">Every factor is below 1, so the product gets smaller with every word.</p>
+    <ul class="concept-list">
+      <li><b>The problem</b>: a 400-word document in which each word has probability about 0.1 gets \(0.1^{400} = 10^{-400}\). A computer cannot store numbers that small (the smallest is about \(10^{-308}\)), so the product becomes exactly 0. This is called <b>underflow</b>.</li>
+      <li><b>The fix</b>: add <b>logarithms</b> instead of multiplying probabilities. The sum of 400 logs is about \(-921\), an ordinary number.</li>
+    </ul>
+    <div class="math-block">\[ \log(p_1 \cdot p_2 \cdot p_3 \cdot p_4) = \log p_1 + \log p_2 + \log p_3 + \log p_4 \]</div>
+    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.6rem;">Problem 2: zero counts, even in enormous corpora</h3>
+    <ul class="concept-list">
+      <li><b>Google Web 1T 5-gram</b> (2006): 1,024,908,267,229 tokens of web text, 314,843,401 distinct bigrams, and it still keeps only n-grams seen at least 40 times.</li>
+      <li><b>Shakespeare</b>: 884,647 tokens and 29,066 word types; he produced about 300,000 bigram types out of \(29{,}066^2 \approx 844\) million possible bigrams. Most possible bigrams were never seen (99.96%).</li>
+    </ul>
+
+    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">Evaluating a language model</h3>
+    <h4 style="margin:1.4rem 0 0.4rem;">1. Extrinsic evaluation</h4>
+    <p class="section-lede">We evaluate the language model by measuring how well it performs on a <b>specific task</b>. Example: spell-checking the sentence <i>I want to go their.</i> The model has to choose between:</p>
+    <div class="sp-opts">
+      <div class="sp-opt bad"><span class="sp-tag">✗</span><span>I want to go <b>their</b>.</span></div>
+      <div class="sp-opt good"><span class="sp-tag">✓</span><span>I want to go <b>there</b>.</span></div>
+    </div>
+    <p class="section-lede" style="margin-top:0.8rem;">If the model correctly fixes 90 out of 100 sentences, its accuracy is 90%. Here we don't directly care about the probabilities the model assigns: we care about whether it <b>solves the task</b> correctly.</p>
+    <h4 style="margin:1.4rem 0 0.4rem;">2. Intrinsic evaluation</h4>
+    <p class="section-lede">We evaluate the language model <b>itself</b>, without an external task. We ask: <mark class="qd-t rf-q">how good is the model at predicting words in previously unseen text?</mark> This is the idea behind the <b>Shannon game</b>. For example, given the context <i>The cat is sitting on the …</i>, two language models predict the next word:</p>
+    <div class="shn-models">
+      <div class="shn-card"><span class="pa-t">Model A</span><div class="shn-row hit"><span class="shn-w">mat</span><span class="shn-bar"><i style="width:80%"></i></span><span class="shn-p">80%</span></div><div class="shn-row"><span class="shn-w">floor</span><span class="shn-bar"><i style="width:10%"></i></span><span class="shn-p">10%</span></div><div class="shn-row"><span class="shn-w">chair</span><span class="shn-bar"><i style="width:5%"></i></span><span class="shn-p">5%</span></div><div class="shn-row"><span class="shn-w">other</span><span class="shn-bar"><i style="width:5%"></i></span><span class="shn-p">5%</span></div></div>
+      <div class="shn-card"><span class="pa-t">Model B</span><div class="shn-row hit"><span class="shn-w">mat</span><span class="shn-bar"><i style="width:25%"></i></span><span class="shn-p">25%</span></div><div class="shn-row"><span class="shn-w">floor</span><span class="shn-bar"><i style="width:25%"></i></span><span class="shn-p">25%</span></div><div class="shn-row"><span class="shn-w">chair</span><span class="shn-bar"><i style="width:25%"></i></span><span class="shn-p">25%</span></div><div class="shn-row"><span class="shn-w">other</span><span class="shn-bar"><i style="width:25%"></i></span><span class="shn-p">25%</span></div></div>
+    </div>
+    <p class="section-lede" style="margin-top:0.8rem;">If the actual next word in the test corpus is <b>mat</b>, Model A is better at predicting this word, because it gives it a higher probability (80% against 25%). But how do we measure this across an entire test corpus? We use <b>perplexity</b>.</p>
+    <h4 style="margin:1.4rem 0 0.4rem;">3. Perplexity</h4>
+    <p class="section-lede">Perplexity measures <b>how uncertain</b> a language model is when it predicts the actual words of a text.</p>
+    <div class="def-mac" role="note" aria-labelledby="def-perplexity">
+      <div class="def-mac-bar"><span class="def-mac-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="def-mac-title">Definition</span></div>
+      <div class="def-mac-body">
+      <p class="def-mac-term" id="def-perplexity">Perplexity</p>
+      <div class="math-block">\[ PP(W) = P(w_1, w_2, \ldots, w_n)^{-\frac{1}{n}} = \sqrt[n]{\frac{1}{P(w_1, w_2, \ldots, w_n)}} \]</div>
+      <ul class="concept-list rf-parts">
+        <li>\(W\): the test text</li>
+        <li>\(n\): the number of words</li>
+        <li>\(P(W)\): the probability the model gives to the whole text</li>
+      </ul>
+      </div>
+    </div>
+    <p class="section-lede" style="margin-top:1rem;"><b>Worked example</b>: the test sentence <i>I love cats</i>, with these probabilities from the model:</p>
+    <div class="table-wrap">
+      <table class="summary pp-ex">
+        <thead><tr><th>word</th><th>conditional probability</th></tr></thead>
+        <tbody>
+          <tr><td>I</td><td>0.5</td></tr>
+          <tr><td>love (given I)</td><td>0.4</td></tr>
+          <tr><td>cats (given I love)</td><td>0.2</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ol class="concept-list steps" style="margin-top:1rem;">
+      <li>Sentence probability: \(P(W) = 0.5 \times 0.4 \times 0.2 = 0.04\).</li>
+      <li>Inverse probability: \(\frac{1}{0.04} = 25\).</li>
+      <li>Normalize by the number of words (3): \(PP(W) = \sqrt[3]{25} \approx 2.92\).</li>
+    </ol>
+    <p class="section-lede" style="margin-top:1rem;">The perplexity is <b>2.92</b>: the model behaves as if it were choosing between about <b>2.92 equally likely words</b> at each step.</p>
+    <h4 style="margin:1.4rem 0 0.4rem;">4. Why does perplexity equal the vocabulary size for a uniform distribution?</h4>
+    <p class="section-lede">Imagine a model that predicts digits from 0 to 5, each with the same probability:</p>
+    <div class="ud-box">
+      <div class="ud-tiles"><span class="ud-t"><b>0</b><small>1/6</small></span><span class="ud-t"><b>1</b><small>1/6</small></span><span class="ud-t"><b>2</b><small>1/6</small></span><span class="ud-t"><b>3</b><small>1/6</small></span><span class="ud-t"><b>4</b><small>1/6</small></span><span class="ud-t"><b>5</b><small>1/6</small></span></div>
+      <p class="ud-cap">Six equally probable choices · perplexity <b>6</b></p>
+    </div>
+    <p class="section-lede" style="margin-top:0.8rem;">For any single digit: \(PP = \frac{1}{1/6} = 6\). Now imagine a model that gives a different probability to the correct digit. Move the slider to see how perplexity changes:</p>
+    <div class="playground pp-play">
+      <div class="beam-control show" style="margin:0;"><label for="pp-p">probability of the correct digit</label><input type="range" id="pp-p" min="1" max="100" value="24" step="1"><span class="val" id="pp-p-val">24%</span></div>
+      <div class="pp-out"><span class="pp-big" id="pp-val">4.17</span><span>Perplexity = 1 / probability.<br><span id="pp-say">Equivalent to choosing between 4.17 equally likely options.</span></span></div>
+    </div>
+    <h4 style="margin:1.4rem 0 0.4rem;">5. How to interpret perplexity</h4>
+    <div class="table-wrap">
+      <table class="summary pp-ex">
+        <thead><tr><th>perplexity</th><th>interpretation</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>perfect prediction</td></tr>
+          <tr><td>2</td><td>like choosing between 2 options</td></tr>
+          <tr><td>6</td><td>like choosing between 6 options</td></tr>
+          <tr><td>100</td><td>like choosing between 100 options</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="section-lede" style="margin-top:1rem;"><b>Lower perplexity is better</b>, provided we compare models on the same test data with the same tokenization. This is why <b>minimizing perplexity is equivalent to maximizing the probability of the test text</b>.</p>
+  </section>
+
+  <!-- ===== PART III: SMOOTHING N-GRAM MODELS ===== -->
+  <section class="block algo-section bfs" id="smooth">
+    <span class="badge bfs" style="margin-bottom:0.6rem; display:inline-block;">Part III</span>
+    <h2 class="section-title">Smoothing n-gram models</h2>
+    <p class="section-lede">We want to avoid sparse statistics, and to decide what to do when a bigram count is 0.</p>
+    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.2rem;">Add-one (Laplace) and add-\(\beta\) smoothing</h3>
+    <div class="math-block">\[ P_{\text{add-1}}(w_i \mid w_{i-1}) = \frac{c(w_{i-1}, w_i) + 1}{c(w_{i-1}) + |V|} \qquad P_{\text{add-}\beta}(w_i \mid w_{i-1}) = \frac{c(w_{i-1}, w_i) + \beta}{c(w_{i-1}) + \beta |V|} \]</div>
+    <ul class="concept-list">
+      <li>Pretend <b>we saw each word one more time than we did</b>. This moves probability mass from "the rich" to "the poor".</li>
+      <li><b>Why is it bad?</b> Sometimes ~90% of the probability mass is spread across unseen events, and we must know \(V\) beforehand. An example follows.</li>
+    </ul>
+    <p class="section-lede" style="margin-top:1rem;"><b>Example</b>: the row of <i>Sam</i> in the <a href="#bg">bigram playground</a>. <i>Sam</i> is followed by another token 5 times, and there are \(|V| = 6\) possible next tokens (I, am, Sam, do, like, [/s]):</p>
+    <div class="table-wrap">
+      <table class="summary lap-ex">
+        <thead><tr><th>bigram</th><th>count</th><th>MLE: count / 5</th><th>Laplace: (count + 1) / (5 + 6)</th></tr></thead>
+        <tbody><tr class=""><td><code>Sam I</code></td><td>3</td><td>3/5 = 0.60</td><td>4/11 ≈ 0.36</td></tr><tr class=""><td><code>Sam [/s]</code></td><td>2</td><td>2/5 = 0.40</td><td>3/11 ≈ 0.27</td></tr><tr class="un"><td><code>Sam am</code></td><td>0</td><td>0</td><td>1/11 ≈ 0.09</td></tr><tr class="un"><td><code>Sam do</code></td><td>0</td><td>0</td><td>1/11 ≈ 0.09</td></tr><tr class="un"><td><code>Sam like</code></td><td>0</td><td>0</td><td>1/11 ≈ 0.09</td></tr><tr class="un"><td><code>Sam Sam</code></td><td>0</td><td>0</td><td>1/11 ≈ 0.09</td></tr><tr class="sum"><td>total</td><td>5</td><td>1</td><td>1</td></tr></tbody>
+      </table>
+    </div>
+    <p class="caption-note">💡 The four unseen pairs together get \(4/11 \approx 0.36\) of the probability, <b>as much as <i>Sam I</i></b>, the most frequent pair in this row. <i>Sam I</i> itself drops from 0.60 to 0.36. With a large vocabulary there are many more unseen pairs, so they take even more.</p>
+    <div class="dt-ex-list" style="margin-top:1rem;">
+      <details class="dt-ex"><summary><span class="dt-ex-no">4</span><span class="dt-ex-q">Bigram model with Laplace smoothing on the same five sentences. Give P(do|[s]), P(do|Sam), P(Sam|[s]), P(Sam|do), P(I|Sam), P(I|do), P(like|I). Then: which is more probable, (8) [s] do Sam I like or (9) [s] Sam do I like?</span></summary>
+        <div class="dt-ex-sol"><p>\(|V| = 6\): the tokens that can follow a word (I, am, Sam, do, like, [/s]). Histories: [s] 5 times, Sam 5, I 5, do 2. P(do|[s]) = (1+1)/(5+6) = 2/11; P(do|Sam) = (0+1)/11 = 1/11; P(Sam|[s]) = (3+1)/11 = 4/11; P(Sam|do) = (0+1)/(2+6) = 1/8; P(I|Sam) = (3+1)/11 = 4/11; P(I|do) = (1+1)/8 = 1/4; P(like|I) = (2+1)/11 = 3/11.</p><p>(8) = \(\frac{2}{11} \cdot \frac18 \cdot \frac{4}{11} \cdot \frac{3}{11} = \frac{3}{1331} \approx 0.00225\); (9) = \(\frac{4}{11} \cdot \frac{1}{11} \cdot \frac14 \cdot \frac{3}{11} = \frac{3}{1331}\). <b>Equally probable.</b> Without smoothing both would be 0 (neither "do Sam" nor "Sam do" occurs).</p></div></details>
+    </div>
+
+    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">Good–Turing</h3>
+    <p class="section-lede"><b>Intuition</b>: you go fishing and catch <b>18 fish</b> of 6 species:</p>
+    <div class="fs-catch" role="img" aria-label="The catch: 10 carp, 3 perch, 2 whitefish, 1 trout, 1 salmon, 1 eel, and no fish of a new species">
+      <div class="fs-row "><span class="fs-name">carp</span><span class="fs-fishes"><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg></span><span class="fs-n">10</span></div><div class="fs-row "><span class="fs-name">perch</span><span class="fs-fishes"><svg class="fs-f perch" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f perch" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f perch" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg></span><span class="fs-n">3</span></div><div class="fs-row "><span class="fs-name">whitefish</span><span class="fs-fishes"><svg class="fs-f white" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f white" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg></span><span class="fs-n">2</span></div><div class="fs-row once"><span class="fs-name">trout</span><span class="fs-fishes"><svg class="fs-f trout" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg></span><span class="fs-n">1</span></div><div class="fs-row once"><span class="fs-name">salmon</span><span class="fs-fishes"><svg class="fs-f salmon" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg></span><span class="fs-n">1</span></div><div class="fs-row once"><span class="fs-name">eel</span><span class="fs-fishes"><svg class="fs-f eel" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg></span><span class="fs-n">1</span></div><div class="fs-row new"><span class="fs-name">new species</span><span class="fs-fishes"><svg class="fs-f fs-new" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><text x="16" y="10.5" text-anchor="middle">?</text></svg></span><span class="fs-n">0</span></div>
+      <p class="fs-key"><span class="fs-sw"></span><span>species seen <b>once</b>: \(N_1 = 3\)</span></p>
+    </div>
+    <ol class="concept-list steps" style="margin-top:1rem;">
+      <li><b>How likely is the next fish a trout?</b> Counting gives \(1/18\).</li>
+      <li><b>How likely is a new species</b> (catfish, bass)? We have never caught one, so counting gives 0. Good–Turing's idea: <b>use the species we saw once to estimate the ones we have not seen</b>. Three species were seen once, so \(P(\text{new}) = N_1 / N = 3/18\).</li>
+      <li>That probability must come from somewhere, so the seen species get a little less: the trout gets <b>less than 1/18</b>. With the formula below, \(c^*(\text{trout}) = 2 \cdot N_2 / N_1 = 2 \cdot 1/3 = 2/3\), so \(P^*(\text{trout}) = \frac{2/3}{18} = \frac{1}{27}\).</li>
+    </ol>
+    <div class="def-mac" role="note" aria-labelledby="def-good-turing">
+      <div class="def-mac-bar"><span class="def-mac-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="def-mac-title">Definition</span></div>
+      <div class="def-mac-body">
+      <p class="def-mac-term" id="def-good-turing">Good–Turing</p>
+      <div class="math-block">\[ P(\text{unseen}) = \frac{N_1}{N} \qquad c^* = \frac{(c+1)\,N_{c+1}}{N_c} \qquad P^*(x) = \frac{c^*}{N} \]</div>
+      <p>\(N_c\) = the number of n-grams (species) that occur exactly \(c\) times; \(N\) = the total count.</p>
+      </div>
+    </div>
+    <h4 style="margin:1.4rem 0 0.4rem;">Try it: a Good–Turing calculator</h4>
+    <p class="section-lede">Edit the counts. The table shows \(N_c\), the re-estimated counts and probabilities.</p>
+    <div class="playground">
+      <div class="pg-controls"><div class="strategy-pick" id="gt-pre"></div></div>
+      <input id="gt-in" class="ii-input" spellcheck="false" autocomplete="off" aria-label="Counts, as name:count">
+      <div id="gt-out" style="margin-top:0.8rem;"></div>
+    </div>
+    <ul class="concept-list" style="margin-top:1rem;">
+      <li><b>The notebook's example</b> is the words that follow "I" in the five sentences: am 2, like 2, do 1, so \(N = 5\), \(N_1 = 1\), \(N_2 = 2\). P(unseen) = 1/5; \(c^*(do) = 2 \cdot 2 / 1 = 4\), so \(P^*(do) = 4/5\) (load <b>After "I"</b>).</li>
+      <li><b>Problems</b>: when a word occurs \(c\) times but <b>no word occurs \(c+1\) times</b>, \(c^* = 0\) (am and like above, since \(N_3 = 0\)), and with tiny data \(c^*\) can even exceed \(c\) (do: 1 → 4). Real implementations smooth the \(N_c\) values first.</li>
+      <li>And if \(c(\text{amazing} \mid \text{weather}) = 0\) and \(c(\text{amazing} \mid \text{trout}) = 0\), smoothing gives both unseen bigrams the same probability, although the first should be more likely, as <i>weather</i> is the more frequent word. So combine unigram, bigram and trigram models.</li>
+    </ul>
+
+    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">Backoff and interpolation</h3>
+    <ul class="concept-list">
+      <li><b>Backoff</b>: use the trigram if you have good evidence for it, otherwise the bigram, otherwise the unigram.</li>
+      <li><b>Interpolation</b>: always mix all three, \(P(w_i \mid w_{i-2}, w_{i-1}) = \lambda_1 P(w_i \mid w_{i-2}, w_{i-1}) + \lambda_2 P(w_i \mid w_{i-1}) + \lambda_3 P(w_i)\), with \(\lambda_1 + \lambda_2 + \lambda_3 = 1\). Estimate the \(\lambda\)s on a development set.</li>
+      <li><b>Witten–Bell smoothing</b>: \(\lambda\) depends on the context. With \(u(h)\) = the number of <b>different</b> words seen after the history \(h\) and \(c(h)\) = its count: \(P_{WB}(w \mid h) = \lambda_h P_{ML}(w \mid h) + (1 - \lambda_h) P_{WB}(w \mid h')\), where \(h'\) is the shorter history and \(1 - \lambda_h = \frac{u(h)}{u(h) + c(h)}\). A history followed by many different words is more likely to be followed by a new one, so it backs off more.</li>
+    </ul>
+    <p class="caption-note">💡 Corrected from the notebook: it gave the weight \(\frac{u}{u + c}\) to the <b>higher-order</b> model and mixed bigram and trigram notation in one formula. In Witten–Bell, \(\frac{u}{u + c}\) is the weight of the <b>lower-order</b> model (Chen &amp; Goodman, <a href="https://dash.harvard.edu/handle/1/25104739" target="_blank" rel="noopener"><i>An Empirical Study of Smoothing Techniques for Language Modeling</i></a>, 1998).</p>
+    <p class="section-lede" style="margin-top:1rem;"><b>The notebook's exercise, with results</b>: train unigram, bigram and trigram models on 90% of <i>Emma</i>, and compute their perplexity on the rest of <i>Emma</i>, on <i>Persuasion</i> (also Austen) and on <i>Moby Dick</i> (Melville), with add-one smoothing and with interpolation.</p>
+    <details class="code-card">
+      <summary>
+        <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="code-file">perplexity.py (one possible solution)</span>
+        <span class="code-lang">Python</span>
+        <button type="button" class="code-copy">Copy</button>
+        <span class="code-chevron" aria-hidden="true">▾</span>
+      </summary>
+      <pre class="code-body"><code class="lang-py">import math
+from collections import Counter
+from nltk.corpus import gutenberg
+
+def sents(fileid):
+    return [["&lt;s&gt;", "&lt;s&gt;"] + [w.lower() for w in s] + ["&lt;/s&gt;"] for s in gutenberg.sents(fileid)]
+
+emma = sents("austen-emma.txt")
+cut = int(0.9 * len(emma))
+train, test_emma = emma[:cut], emma[cut:]
+tests = {"Emma (held out)": test_emma,
+         "Persuasion (Austen)": sents("austen-persuasion.txt"),
+         "Moby Dick (Melville)": sents("melville-moby_dick.txt")}
+
+vocab = {w for s in train for w in s} | {"&lt;unk&gt;"}
+unk = lambda s: [w if w in vocab else "&lt;unk&gt;" for w in s]
+train = [unk(s) for s in train]
+c1 = Counter(w for s in train for w in s[2:])
+c2 = Counter(tuple(s[i-1:i+1]) for s in train for i in range(2, len(s)))
+c3 = Counter(tuple(s[i-2:i+1]) for s in train for i in range(2, len(s)))
+h1 = Counter(tuple(s[i-1:i]) for s in train for i in range(2, len(s)))
+h2 = Counter(tuple(s[i-2:i]) for s in train for i in range(2, len(s)))
+N, V = sum(c1.values()), len(vocab)
+
+def p_uni(w): return (c1[w] + 1) / (N + V)                              # add-one
+def p_bi(u, w): return (c2[(u, w)] + 1) / (h1[(u,)] + V)                 # add-one
+def p_tri(t, u, w): return (c3[(t, u, w)] + 1) / (h2[(t, u)] + V)        # add-one
+def p_interp(t, u, w, l=(0.6, 0.3, 0.1)):                                # MLE mixed, uni add-one
+    tri = c3[(t, u, w)] / h2[(t, u)] if h2[(t, u)] else 0
+    bi = c2[(u, w)] / h1[(u,)] if h1[(u,)] else 0
+    return l[0] * tri + l[1] * bi + l[2] * p_uni(w)
+
+def perplexity(test, p):
+    logp, n = 0.0, 0
+    for s in map(unk, test):
+        for i in range(2, len(s)):
+            logp += math.log(p(s[i-2], s[i-1], s[i])); n += 1
+    return math.exp(-logp / n)
+
+models = {"unigram, add-one": lambda t, u, w: p_uni(w),
+          "bigram, add-one": lambda t, u, w: p_bi(u, w),
+          "trigram, add-one": p_tri,
+          "interpolated 3/2/1-gram": p_interp}
+for name, test in tests.items():
+    print(name, {m: round(perplexity(test, p)) for m, p in models.items()})</code></pre>
+    </details>
+    <div class="table-wrap">
+      <table class="summary sc-small rr-num">
+        <thead><tr><th>Test text</th><th>Unknown words</th><th>Unigram, add-one</th><th>Bigram, add-one</th><th>Trigram, add-one</th><th>Interpolated (0.6 / 0.3 / 0.1)</th></tr></thead>
+        <tbody>
+          <tr data-s="bfs"><td><b>Emma</b> (held-out 10%)</td><td>1.9%</td><td>417</td><td>722</td><td>3,204</td><td class="hl">208</td></tr>
+          <tr data-s="bfs"><td><b>Persuasion</b> (Austen)</td><td>5.0%</td><td>525</td><td>912</td><td>3,694</td><td class="hl">375</td></tr>
+          <tr data-s="bfs"><td><b>Moby Dick</b> (Melville)</td><td>16.5%</td><td class="hl">1,043</td><td>1,716</td><td>5,096</td><td>2,146</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="concept-list" style="margin-top:1rem;">
+      <li><b>Add-one gets worse as \(n\) grows</b>: a trigram history has been seen only a few times, so adding 1 for each of the 6,917 vocabulary words hands almost all the probability to unseen trigrams. Exactly the "90% of the mass" problem.</li>
+      <li><b>Interpolation wins on text like the training data</b> (208 on <i>Emma</i>), but with untuned weights it is worse than the add-one unigram and bigram models on <i>Moby Dick</i> (2,146), where Austen's bigrams and trigrams mislead. That is why the \(\lambda\)s are tuned on a development set.</li>
+      <li><b>Different distribution, higher perplexity</b>: the same model is least perplexed by <i>Emma</i>, then by another Austen novel, then by Melville.</li>
+    </ul>
+  </section>
+
+  <!-- ===== PART IV: QUERY LIKELIHOOD ===== -->
+  <section class="block algo-section dfs" id="ql">
+    <span class="badge dfs" style="margin-bottom:0.6rem; display:inline-block;">Part IV</span>
+    <h2 class="section-title">Language models for retrieval: query likelihood</h2>
+    <p class="section-lede">For classical IR we build a <b>unigram</b> language model for <b>each document</b>, and ask: how likely is this document's model to <b>generate the query</b>? This is the <b>query-likelihood model</b>.</p>
+    <div class="def-mac" role="note" aria-labelledby="def-query-likelihood">
+      <div class="def-mac-bar"><span class="def-mac-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="def-mac-title">Definition</span></div>
+      <div class="def-mac-body">
+      <p class="def-mac-term" id="def-query-likelihood">Query likelihood</p>
+      <div class="math-block">\[ q = w_1, w_2, \ldots, w_n \qquad score(q, d) = P(q \mid d) = \prod_{i=1}^{n} P(w_i \mid d) \]</div>
+      <p>For document \(d\), a language model \(P(w \mid d)\) over words \(w\); the product assumes the query words are independent (a unigram model). The simplest estimate is maximum likelihood, \(P(w \mid d) = \frac{tf(w, d)}{|d|}\), with \(tf(w, d)\) the frequency of \(w\) in \(d\) and \(|d|\) the document length.</p>
+      </div>
+    </div>
+    <ul class="concept-list" style="margin-top:1rem;">
+      <li><b>Interpretation</b>: for the query <i>wing drag</i>, a document gets a high score if its language model gives high probability to <i>wing</i> and <i>drag</i>. Instead of "how similar are the query and document vectors?" we ask "<b>how likely is the query under the document's term distribution?</b>"</li>
+      <li><b>Example</b>: the document <i>wing wing drag flow</i> has \(P(wing \mid d) = 2/4\), \(P(drag \mid d) = 1/4\), \(P(flow \mid d) = 1/4\). For <i>wing drag</i>: \(P(q \mid d) = \frac24 \cdot \frac14 = 0.125\).</li>
+    </ul>
+  </section>
+
+  <!-- ===== PART V: ZERO PROBABILITY, SMOOTHING ===== -->
+  <section class="block algo-section ucs" id="zero">
+    <span class="badge ucs" style="margin-bottom:0.6rem; display:inline-block;">Part V</span>
+    <h2 class="section-title">The zero-probability problem</h2>
+    <p class="section-lede">The document <i>wing wing flow</i> and the query <i>wing drag</i>: \(P(drag \mid d) = 0\), so \(P(q \mid d) = 0\), even if the document is otherwise highly relevant. Because probabilities are multiplied, <b>one unseen query term makes the whole query likelihood zero</b>. The model is too brittle: we need <b>smoothing</b>.</p>
+    <ul class="concept-list">
+      <li><b>Smoothing intuition</b>: even if a word does not occur in this document, give it some probability based on the <b>collection</b>. Combine document evidence with collection evidence.</li>
+      <li><b>Collection language model</b>: \(P(w \mid C) = \frac{tf(w, C)}{|C|}\), with \(tf(w, C)\) the total occurrences of \(w\) in the collection and \(|C|\) its total number of tokens. Common collection terms receive some background probability.</li>
+    </ul>
+    <div class="def-mac" role="note" aria-labelledby="def-jelinek-mercer-smoothing">
+      <div class="def-mac-bar"><span class="def-mac-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="def-mac-title">Definition</span></div>
+      <div class="def-mac-body">
+      <p class="def-mac-term" id="def-jelinek-mercer-smoothing">Jelinek–Mercer smoothing</p>
+      <div class="math-block">\[ P(w \mid d) = (1 - \lambda)\, P_{ML}(w \mid d) + \lambda\, P(w \mid C) \]</div>
+      <p>\(\lambda\) controls how much we trust the collection: \(\lambda = 0\) uses only the document, \(\lambda = 1\) ignores the document entirely; in practice something in between. This is the <b>interpolation</b> of <a href="#smooth">Part III</a>, with the collection model playing the role of the lower-order model.</p>
+      </div>
+    </div>
+    <p class="section-lede" style="margin-top:1rem;"><b>Why log probabilities?</b> Query probabilities become extremely small (\(0.01 \cdot 0.03 \cdot 0.02 \cdots\)), so, as for n-grams, score with \(\log P(q \mid d) = \sum_{w \in q} \log P(w \mid d)\): numerically more stable, and the ranking is the same.</p>
+    <h4 style="margin:1.4rem 0 0.4rem;">Try it: query likelihood with smoothing</h4>
+    <p class="section-lede">Four tiny documents; the collection model is computed from all of them. At \(\lambda = 0\) any document missing a query word scores \(-\infty\). Edit the query or the documents.</p>
+    <div class="playground">
+      <div class="pg-controls">
+        <label class="ii-lbl" for="ql-q">query</label><input id="ql-q" class="ii-input" style="max-width:14rem;" spellcheck="false" autocomplete="off">
+        <div class="beam-control show" style="margin:0;"><label for="ql-l">\(\lambda\)</label><input type="range" id="ql-l" min="0" max="1" value="0.2" step="0.05"><span class="val" id="ql-l-val">0.20</span></div>
+      </div>
+      <div class="ql-docs" id="ql-docs"></div>
+      <div id="ql-out" style="margin-top:0.8rem;"></div>
+    </div>
+    <p class="caption-note">💡 The other standard choice in IR is <b>Dirichlet smoothing</b>, \(P(w \mid d) = \frac{tf(w, d) + \mu P(w \mid C)}{|d| + \mu}\): it is Jelinek–Mercer with \(\lambda = \frac{\mu}{|d| + \mu}\), so short documents lean more on the collection, long ones more on their own counts.</p>
+  </section>
+
+</div>
+
+<footer>Class notes by Elitsa Yotkova · Lab 08</footer>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="code-cards.js"></script>
+<script src="lab08.js?v=2"></script>
+</body>
+</html>

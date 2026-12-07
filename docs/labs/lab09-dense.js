@@ -1,4 +1,4 @@
-/* Lab 08: real outputs of sentence-transformers/all-MiniLM-L6-v2 (6 layers, 12 heads, d = 384), computed in Python; nothing runs a model in the browser.
+/* Lab 09: real outputs of sentence-transformers/all-MiniLM-L6-v2 (6 layers, 12 heads, d = 384), computed in Python; nothing runs a model in the browser.
    tiny: the outline's five texts and cosine scores (normalize_embeddings=True) for some queries; vec0: the embedding of "how to repair a car engine";
    map: fifteen phrases, pairwise cosines and a 2-D PCA projection; fail: failure cases with dense cosine and rank_bm25 scores;
    att: attention weights × 1000 [layer][head][from][to] (eager attention) for three sentences; bank: cosine between the vectors of "bank" in six sentences,
