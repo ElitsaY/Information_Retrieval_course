@@ -315,31 +315,16 @@ function initBigram() {
   render();
 }
 
-/* ---------- Part VI: generate from Emma ---------- */
-function initEmma() {
-  if (typeof EMMA === 'undefined') return;
-  const idx = new Map(EMMA.v.map((w, i) => [w, i])), start = document.getElementById('em-start'), out = document.getElementById('em-out'), nx = document.getElementById('em-next');
-  let mode = 'sample', seed = 1;
-  pills(document.getElementById('em-mode'), [['sample', 'Sample'], ['greedy', 'Greedy']], mode, (k) => { mode = k; render(); });
-  document.getElementById('em-go').addEventListener('click', () => { seed++; render(); });
+/* ---------- Part VI: perplexity slider ---------- */
+function initPerplexity() {
+  const P = document.getElementById('pp-p'); if (!P) return;
   function render() {
-    const w0 = start.value.trim();
-    if (!idx.has(w0)) { out.innerHTML = `<span class="note">"${esc(w0)}" does not occur in <i>Emma</i> (words are case-sensitive: try She, I, Emma, Mr, very).</span>`; nx.innerHTML = ''; return; }
-    const r = rng(seed * 7919), seq = [w0];
-    for (let s = 0; s < 20; s++) {
-      const n = EMMA.n[idx.get(seq[seq.length - 1])]; if (!n.length) break;
-      if (mode === 'greedy') { seq.push(EMMA.v[n[0]]); continue; }
-      let tot = 0; for (let j = 1; j < n.length; j += 2) tot += n[j];
-      let x = r() * tot, j = 0; while (x >= n[j + 1] && j + 2 < n.length) { x -= n[j + 1]; j += 2; }
-      seq.push(EMMA.v[n[j]]);
-    }
-    out.innerHTML = seq.map((w, i) => `<span class="${i ? '' : 'first'}">${esc(w)}</span>`).join(' ');
-    const n = EMMA.n[idx.get(w0)], c = EMMA.c[idx.get(w0)], top = [];
-    for (let j = 0; j < Math.min(n.length, 16); j += 2) top.push([EMMA.v[n[j]], n[j + 1]]);
-    nx.innerHTML = `<p class="al-h">P( next | ${esc(w0)} ) <span>c(${esc(w0)}) = ${c.toLocaleString('en')}, ${n.length / 2} different next words</span></p><div class="em-bars">` + top.map(([w, k]) => `<div class="em-row"><span class="em-w">${esc(w)}</span><span class="em-bar"><span style="width:${(100 * k / top[0][1]).toFixed(1)}%"></span></span><span class="em-p">${k}/${c} = ${f3(k / c)}</span></div>`).join('') + '</div>';
+    const p = +P.value / 100, pp = 1 / p, t = pp.toFixed(2).replace(/\.?0+$/, '');
+    document.getElementById('pp-p-val').textContent = P.value + '%';
+    document.getElementById('pp-val').textContent = t;
+    document.getElementById('pp-say').textContent = pp === 1 ? 'A perfect prediction: no uncertainty at all.' : `Equivalent to choosing between ${t} equally likely options.`;
   }
-  start.addEventListener('input', render);
-  render();
+  P.addEventListener('input', render); render();
 }
 
 /* ---------- Part VII: Good–Turing ---------- */
@@ -383,61 +368,12 @@ function initQlToy() {
     const order = rows.slice().sort((a, b) => b.lp - a.lp || a.i - b.i), rank = new Map(order.map((r, k) => [r.i, k + 1]));
     out.innerHTML = `<div class="table-wrap"><table class="summary sc-small rr-num ql-table"><thead><tr><th>doc</th>${q.map(w => `<th>P(${esc(w)} | d)</th>`).join('')}<th>\\(\\log P(q \\mid d)\\)</th><th>\\(P(q \\mid d)\\)</th><th>rank</th></tr></thead><tbody>` +
       rows.map(r => `<tr class="${rank.get(r.i) === 1 && isFinite(r.lp) ? 'top' : ''}"><td><b>d${r.i + 1}</b></td>${r.cells.map(c => `<td class="${c.p === 0 ? 'z' : ''}"><span class="ql-f">${lam < 1 ? `${+(1 - lam).toFixed(2)}·${c.tf}/${c.n}` : ''}${lam > 0 && lam < 1 ? ' + ' : ''}${lam > 0 ? `${+lam.toFixed(2)}·${cc.get(c.w) || 0}/${CL}` : ''}</span> = ${f4(c.p)}</td>`).join('')}<td>${isFinite(r.lp) ? f3(r.lp) : '−∞'}</td><td>${isFinite(r.lp) ? Math.exp(r.lp).toPrecision(3) : '0'}</td><td>${isFinite(r.lp) ? rank.get(r.i) : '–'}</td></tr>`).join('') + '</tbody></table></div>' +
-      `<p class="note">Each cell: \\((1-\\lambda)\\cdot tf/|d| + \\lambda \\cdot tf_C/|C|\\), with \\(|C| = ${CL}\\) tokens. ${lam === 0 ? '❗ At \\(\\lambda = 0\\) this is plain maximum likelihood: a document missing any query word gets probability 0.' : q.some(w => !cc.get(w)) ? '❗ A query word that occurs in no document still gets probability 0 everywhere: smoothing with the collection cannot help (see Part X).' : 'Every document now has a non-zero probability.'}</p>`;
+      `<p class="note">Each cell: \\((1-\\lambda)\\cdot tf/|d| + \\lambda \\cdot tf_C/|C|\\), with \\(|C| = ${CL}\\) tokens. ${lam === 0 ? '❗ At \\(\\lambda = 0\\) this is plain maximum likelihood: a document missing any query word gets probability 0.' : q.some(w => !cc.get(w)) ? '❗ A query word that occurs in no document still gets probability 0 everywhere: smoothing with the collection cannot help.' : 'Every document now has a non-zero probability.'}</p>`;
     mathIn(out);
   }
   [Q, ...inputs].forEach(x => x.addEventListener('input', render));
   L.addEventListener('input', render);
   render();
-}
-
-/* ---------- Part X: query likelihood vs BM25 on Cranfield ---------- */
-function initQlCran() {
-  const sel = document.getElementById('qc-sel'), L = document.getElementById('qc-l'), lists = document.getElementById('qc-lists'), svg = document.getElementById('qc-svg'), out = document.getElementById('qc-out'), table = document.getElementById('qc-table');
-  fillQuerySelect(sel, 0);
-  let sweep = null, base = null;
-  function render() {
-    const i = +sel.value, lam = +L.value, q = C.queries[i], J = C.qrels[String(i + 1)];
-    document.getElementById('qc-l-val').textContent = lam.toFixed(2);
-    const sq = qlScores(q, lam), sb = bm25Scores(q);
-    const oov = splitTokens(q).filter(w => !okapi().wid.has(w));
-    lists.innerHTML = `<div><p class="al-h">Query likelihood, λ = ${lam.toFixed(2)} <span>${mline(runOf(sq), J)}</span></p>${oov.length ? `<p class="rr-note pf-eq">skipped (not in the collection): ${oov.map(esc).join(' ')}</p>` : ''}${topList(sq, J, 10)}</div>` +
-      `<div><p class="al-h">BM25 <span>${mline(runOf(sb), J)}</span></p>${topList(sb, J, 10)}</div>`;
-    plot();
-  }
-  function plot() {
-    svg.innerHTML = '';
-    const W = 460, H = 250, Lm = 44, R = 12, T = 12, B = 36, x = (v) => Lm + (v - 0.05) / 0.9 * (W - Lm - R), y = (v) => H - B - (v - 0.1) / 0.2 * (H - B - T);
-    [0.1, 0.15, 0.2, 0.25, 0.3].forEach(v => { el('line', { x1: Lm, x2: W - R, y1: y(v), y2: y(v), class: 'grid-line' }, svg); txt(svg, Lm - 6, y(v) + 4, v.toFixed(2), 'tick', 'end'); });
-    [0.05, 0.25, 0.5, 0.75, 0.95].forEach(v => txt(svg, x(v), H - B + 16, v, 'tick', 'middle'));
-    txt(svg, Lm + (W - Lm - R) / 2, H - 4, 'λ (weight of the collection model)', 'tick', 'middle');
-    txt(svg, 12, T + (H - B - T) / 2, 'MAP', 'tick', 'middle', { transform: `rotate(-90 12 ${T + (H - B - T) / 2})` });
-    if (!base) { txt(svg, W / 2, H / 2, 'computing MAP for every λ…', 'tick', 'middle'); return; }
-    [['bm25', 'qc-bm'], ['tfidf', 'qc-tf']].forEach(([k, c]) => el('line', { x1: Lm, x2: W - R, y1: y(base[k].agg.MAP), y2: y(base[k].agg.MAP), class: c }, svg));
-    if (sweep && sweep.length) {
-      el('polyline', { points: sweep.map(([l, m]) => `${x(l)},${y(m)}`).join(' '), class: 'qc-ql' }, svg);
-      sweep.forEach(([l, m]) => el('circle', { cx: x(l), cy: y(m), r: Math.abs(l - +L.value) < 1e-9 ? 5.5 : 3, class: 'qc-pt' + (Math.abs(l - +L.value) < 1e-9 ? ' cur' : '') }, svg));
-      const cur = sweep.find(([l]) => Math.abs(l - +L.value) < 1e-9), best = sweep.reduce((a, b) => (b[1] > a[1] ? b : a));
-      out.innerHTML = `<p class="big">MAP over 225 queries${cur ? `, λ = ${(+L.value).toFixed(2)}: <b>${f4(cur[1])}</b>` : ''}</p><p>BM25 ${f4(base.bm25.agg.MAP)} · TF-IDF ${f4(base.tfidf.agg.MAP)} · best λ on this grid: ${best[0].toFixed(2)} (${f4(best[1])})</p>` +
-        (sweep.length < 19 ? '<p class="note">computing the other λ values…</p>' : '');
-    }
-  }
-  function fillTable() {
-    const rows = [['TF-IDF (Lab 04)', base.tfidf], ['BM25 (Lab 04)', base.bm25], ['BM25 + PRF, k = 3, m = 3', base.prf], ['Query likelihood, outline (λ = 0.2)', base.qlOutline], ['Query likelihood, fixed (λ = 0.2)', base.ql02]];
-    table.innerHTML = `<thead><tr><th>System (225 queries, top 100)</th>${MEASURES.map(([n]) => `<th>${n}</th>`).join('')}</tr></thead><tbody>` +
-      rows.map(([n, r]) => `<tr><td><b>${n}</b></td>${MEASURES.map(([m]) => `<td class="${Math.max(...rows.map(x => x[1].agg[m])) === r.agg[m] ? 'hit' : ''}">${f4(r.agg[m])}</td>`).join('')}</tr>`).join('') + '</tbody>';
-  }
-  sel.addEventListener('change', render);
-  L.addEventListener('input', render);
-  render();
-  // evaluation in the background, after the page is interactive
-  setTimeout(() => {
-    base = { tfidf: evaluateSystem(q => tfidfScores(q)), bm25: evaluateSystem(q => bm25Scores(q)), prf: evaluateSystem(prfScoreFn(3, 3)), qlOutline: evaluateSystem(q => qlScores(q, 0.2, false)), ql02: evaluateSystem(q => qlScores(q, 0.2)) };
-    fillTable(); sweep = [];
-    const grid = Array.from({ length: 19 }, (_, j) => +(0.05 + 0.05 * j).toFixed(2));
-    const step = (j) => { if (j >= grid.length) return; sweep.push([grid[j], evaluateSystem(q => qlScores(q, grid[j])).agg.MAP]); plot(); setTimeout(() => step(j + 1), 0); };
-    step(0);
-  }, 200);
 }
 
 /* ---------- init ---------- */
@@ -447,10 +383,9 @@ document.addEventListener('DOMContentLoaded', () => {
   initRocchio2D();
   initRocchioWords();
   initBigram();
-  initEmma();
+  initPerplexity();
   initGoodTuring();
   initQlToy();
-  if (C) initQlCran();
 });
 
 }
