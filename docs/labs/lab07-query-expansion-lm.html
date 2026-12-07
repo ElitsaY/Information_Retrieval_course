@@ -129,8 +129,8 @@
       </div>
     </div>
     <ul class="concept-list" style="margin-top:1rem;">
+      <li><b>Who adds the terms?</b> Usually <b>the system</b>, automatically: the user types <i>car repair</i>, and the system searches with the expanded query, often without showing it. In <b>interactive</b> query expansion the system only suggests terms (for example "related searches") and <b>the user</b> chooses which ones to add.</li>
       <li><b>Sources of expansion terms</b>: thesauri, synonym dictionaries, ontologies, WordNet, user-selected relevant documents, top-ranked retrieved documents, historical query logs.</li>
-      <li>We focus on <b>relevance feedback</b> and <b>pseudo-relevance feedback</b>, because they connect directly to information retrieval.</li>
     </ul>
 
     <h3 class="section-title" style="font-size:1.15rem; margin-top:1.6rem;">Query expansion can fail: query drift</h3>
@@ -159,21 +159,79 @@
     <p class="section-lede" style="margin-top:1rem;">Rocchio tells us <b>how to change the query</b> so that the next search gives better results.</p>
 
     <h3 class="section-title" style="font-size:1.15rem; margin-top:1.6rem;">Core idea</h3>
-    <p class="section-lede">Move the query vector:</p>
-    <ul class="concept-list">
-      <li><b>toward</b> the relevant documents;</li>
-      <li><b>away from</b> the non-relevant documents.</li>
-    </ul>
-    <p class="section-lede" style="margin-top:1rem;">Why does this make sense? Recall the query and document vectors of <a href="lab04-ranked-retrieval.html">Lab 04</a>: relevant documents tend to cluster in one region of the vector space, and non-relevant documents lie elsewhere.</p>
+    <div class="qd-row rx-row">
+      <div>
+        <p class="section-lede">Move the query vector:</p>
+        <ul class="concept-list">
+          <li><b>toward</b> the relevant documents;</li>
+          <li><b>away from</b> the non-relevant documents.</li>
+        </ul>
+        <p class="section-lede" style="margin-top:1rem;">Why does this make sense? Recall the query and document vectors of <a href="lab04-ranked-retrieval.html">Lab 04</a>: <mark class="qd-t rf-q">relevant documents tend to cluster in one region of the vector space, and non-relevant documents lie elsewhere</mark>.</p>
+      </div>
+      <svg class="ml-plot rx-plot" viewBox="0 0 300 250" role="img" aria-label="The new query vector turns toward the cluster of relevant documents and away from the cluster of non-relevant documents">
+        <defs>
+          <marker id="rc-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="rx-ahf"/></marker>
+          <marker id="rc-ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="rx-ahf2"/></marker>
+          <marker id="rc-ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="rc-ahf3"/></marker>
+        </defs>
+        <line class="axis" x1="30" y1="225" x2="290" y2="225"/><line class="axis" x1="30" y1="225" x2="30" y2="15"/>
+        <text class="tick" x="290" y="242" text-anchor="end">term 1</text>
+        <text class="tick" x="16" y="120" text-anchor="middle" transform="rotate(-90 16 120)">term 2</text>
+        <circle class="rx-cen" cx="220" cy="105" r="30"/><circle class="rx-cen n" cx="88" cy="73" r="30"/>
+        <circle class="rx-d r" cx="205" cy="95" r="5.5"/><circle class="rx-d r" cx="226" cy="84" r="5.5"/><circle class="rx-d r" cx="242" cy="104" r="5.5"/><circle class="rx-d r" cx="214" cy="118" r="5.5"/><circle class="rx-d r" cx="236" cy="126" r="5.5"/><circle class="rx-d r" cx="198" cy="110" r="5.5"/><circle class="rx-d n" cx="70" cy="62" r="5.5"/><circle class="rx-d n" cx="92" cy="50" r="5.5"/><circle class="rx-d n" cx="104" cy="74" r="5.5"/><circle class="rx-d n" cx="76" cy="86" r="5.5"/><circle class="rx-d n" cx="96" cy="94" r="5.5"/>
+        <text class="rx-l r" x="220" y="62" text-anchor="middle">relevant</text>
+        <text class="rx-l n" x="88" y="30" text-anchor="middle">non-relevant</text>
+        <line class="rx-q" x1="30" y1="225" x2="118" y2="117" marker-end="url(#rc-ah)"/>
+        <line class="rx-qn" x1="30" y1="225" x2="183" y2="121" marker-end="url(#rc-ah2)"/>
+        <path class="rc-move" d="M126,128 Q152,140 172,132" marker-end="url(#rc-ah3)"/>
+        <text class="rx-l q" x="84" y="152" text-anchor="end">q</text>
+        <text class="rx-l qn" x="190" y="156">q<tspan dy="3" font-size="10">new</tspan></text>
+      </svg>
+    </div>
+    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">How to find a centroid</h3>
+    <div class="qd-row rx-row">
+      <div>
+        <p class="section-lede">The <b>centroid</b> of a set of document vectors is their average:</p>
+        <div class="math-block">\[ \vec{\mu}(D) = \frac{1}{|D|} \sum_{d \in D} \vec{d} \]</div>
+      </div>
+      <svg class="ml-plot rx-plot" viewBox="0 0 300 230" role="img" aria-label="Three dots at (1, 1), (5, 1) and (3, 4); the lines from each dot to the middle of the opposite side meet at the centroid (3, 2)">
+        <line class="axis" x1="30" y1="205" x2="295" y2="205"/><line class="axis" x1="30" y1="205" x2="30" y2="5"/>
+        <path class="cx-tri" d="M75,160 L255,160 L165,25 Z"/>
+        <line class="cx-med" x1="75" y1="160" x2="210" y2="92.5"/><line class="cx-med" x1="255" y1="160" x2="120" y2="92.5"/><line class="cx-med" x1="165" y1="25" x2="165" y2="160"/>
+        <circle class="cx-mid" cx="210" cy="92.5" r="3"/><circle class="cx-mid" cx="120" cy="92.5" r="3"/><circle class="cx-mid" cx="165" cy="160" r="3"/>
+        <circle class="rx-d r" cx="75" cy="160" r="6"/><circle class="rx-d r" cx="255" cy="160" r="6"/><circle class="rx-d r" cx="165" cy="25" r="6"/>
+        <circle class="cx-cen" cx="165" cy="115" r="7"/><line class="cx-lead" x1="171" y1="108" x2="206" y2="70"/><text class="cx-l c" x="208" y="66">centroid</text><text class="cx-l c" x="208" y="81">(3, 2)</text>
+        <text class="cx-l" x="75" y="182" text-anchor="middle">(1, 1)</text><text class="cx-l" x="255" y="182" text-anchor="middle">(5, 1)</text><text class="cx-l" x="177" y="29">(3, 4)</text>
+      </svg>
+    </div>
+
     <div class="def-mac" role="note" aria-labelledby="def-rocchio-algorithm">
       <div class="def-mac-bar"><span class="def-mac-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="def-mac-title">Definition</span></div>
       <div class="def-mac-body">
       <p class="def-mac-term" id="def-rocchio-algorithm">Rocchio algorithm</p>
       <p>A relevance feedback method in the vector space model: it <b>moves the query vector toward the centroid of the relevant documents and away from the centroid of the non-relevant documents</b>, with weights for each part.</p>
       <div class="math-block">\[ \vec{q}_{new} = \alpha\,\vec{q}_{old} + \frac{\beta}{|D_r|} \sum_{d \in D_r} \vec{d} \;-\; \frac{\gamma}{|D_{nr}|} \sum_{d \in D_{nr}} \vec{d} \]</div>
-      <p>\(\vec{q}_{old}\) = original query vector; \(D_r\), \(D_{nr}\) = relevant and non-relevant documents; \(\alpha\), \(\beta\), \(\gamma\) = weights of the original query, the relevant documents and the non-relevant documents. Geometrically: start from the original query, <b>move toward the relevant-document centroid</b>, <b>move away from the non-relevant centroid</b>. This is more important than memorizing the formula.</p>
+      <ul class="concept-list rf-parts">
+        <li>\(\vec{q}_{old}\): the original query vector</li>
+        <li>\(D_r\): the relevant documents</li>
+        <li>\(D_{nr}\): the non-relevant documents</li>
+        <li>\(\alpha\): the weight of the original query</li>
+        <li>\(\beta\): the weight of the relevant documents</li>
+        <li>\(\gamma\): the weight of the non-relevant documents</li>
+      </ul>
+      <p style="margin-top:1rem;">Geometrically: start from the original query, <b>move toward the relevant-document centroid</b>, <b>move away from the non-relevant centroid</b>. This is more important than memorizing the formula.</p>
       </div>
     </div>
+
+    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">What do \(\alpha\), \(\beta\) and \(\gamma\) give us?</h3>
+    <ul class="concept-list">
+      <li><b>\(\alpha\) keeps the original query.</b> It controls how much of what the user typed survives. A large \(\alpha\) keeps the new query close to the original and protects against drift; \(\alpha = 0\) throws the original query away.</li>
+      <li><b>\(\beta\) pulls toward the relevant documents.</b> A larger \(\beta\) moves the query further toward the relevant centroid and brings in more of their terms: more expansion, usually higher recall.</li>
+      <li><b>\(\gamma\) pushes away from the non-relevant documents.</b> It is usually small (\(\gamma &lt; \beta\)): relevant documents resemble each other, while non-relevant documents are "all the rest" and point in many directions, so their centroid is a weaker signal. Terms that end up with a negative weight are set to 0.</li>
+      <li><b>\(\beta = \gamma = 0\)</b> gives back the original query: no feedback at all.</li>
+      <li><b>Only the ratios matter.</b> Multiplying \(\alpha\), \(\beta\) and \(\gamma\) by the same number makes \(\vec{q}_{new}\) longer or shorter but keeps its direction, so the cosine ranking does not change.</li>
+    </ul>
+    <p class="section-lede" style="margin-top:1rem;">Move the sliders in "Try it: Rocchio in two dimensions" below to see each effect.</p>
 
     <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">A worked example</h3>
     <p class="section-lede">Two terms, <i>machine</i> and <i>learning</i>, so every vector is (machine, learning). Take \(\alpha = 1\), \(\beta = 0.75\), \(\gamma = 0.25\).</p>
@@ -195,7 +253,7 @@
         <text class="tick" x="14" y="120" text-anchor="middle" transform="rotate(-90 14 120)">learning</text>
         <text class="tick" x="140" y="236" text-anchor="middle">1</text><text class="tick" x="240" y="236" text-anchor="middle">2</text>
         <text class="tick" x="32" y="134" text-anchor="end">1</text><text class="tick" x="32" y="44" text-anchor="end">2</text>
-        <circle class="rx-cen" cx="190" cy="130" r="7"/><text class="rx-l r" x="190" y="113" text-anchor="middle">centroid</text>
+        <circle class="rx-cen" cx="190" cy="130" r="7"/><text class="rx-l r rx-small" x="190" y="113" text-anchor="middle">centroid</text>
         <circle class="rx-d r" cx="140" cy="130" r="6"/><text class="rx-l r" x="128" y="134" text-anchor="end">d<tspan dy="4" font-size="11">1</tspan></text>
         <circle class="rx-d r" cx="240" cy="130" r="6"/><text class="rx-l r" x="252" y="134">d<tspan dy="4" font-size="11">2</tspan></text>
         <circle class="rx-d n" cx="40" cy="40" r="6"/><text class="rx-l n" x="52" y="44">d<tspan dy="4" font-size="11">3</tspan></text>
@@ -217,7 +275,7 @@
         <div class="al-out" id="ro-out"></div>
       </div>
     </div>
-    <p class="caption-note">💡 \(\alpha = 1\), \(\beta = 0.75\), \(\gamma = 0.15\) are the values suggested in Manning, Raghavan &amp; Schütze's <i>Introduction to Information Retrieval</i> (§9.1.1). \(\gamma\) is usually small: relevant documents resemble each other, non-relevant documents are "all the rest" and point in many directions. Negative term weights are usually set to 0.</p>
+    <p class="caption-note">💡 \(\alpha = 1\), \(\beta = 0.75\), \(\gamma = 0.15\) are the values suggested in Manning, Raghavan &amp; Schütze's <i>Introduction to Information Retrieval</i> (§9.1.1).</p>
 
     <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">The relevance feedback loop</h3>
     <ol class="concept-list steps">

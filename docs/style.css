@@ -2504,13 +2504,18 @@ table.summary.rr-num td.gt-bad { background: color-mix(in srgb, #d9546e 16%, var
 .rx-row { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); } .rx-row .concept-list { margin: 0; }
 .rx-plot { max-width: 22rem; justify-self: center; }
 @media (max-width: 760px) { .rx-row { grid-template-columns: minmax(0, 1fr); } }
-.concept-list.rf-marks li { padding-left: 0; } .concept-list.rf-marks li::before { display: none; }
+.concept-list.rf-parts { gap: 0.4rem; } .concept-list.rf-marks li { padding-left: 0; } .concept-list.rf-marks li::before { display: none; }
 .ml-plot .rx-d.r { fill: var(--bfs); } .ml-plot .rx-d.n { fill: #d9546e; }
-.ml-plot .rx-cen { fill: none; stroke: var(--bfs); stroke-width: 2; stroke-dasharray: 3 3; }
+.ml-plot .rx-cen { fill: none; stroke: var(--bfs); stroke-width: 2; stroke-dasharray: 3 3; } .ml-plot .rx-cen.n { stroke: #d9546e; }
+.ml-plot .cx-tri { fill: color-mix(in srgb, var(--bfs) 8%, transparent); stroke: var(--line); stroke-width: 1.5; }
+.ml-plot .cx-med { stroke: var(--ink-soft); stroke-width: 1.4; stroke-dasharray: 4 4; } .ml-plot .cx-mid { fill: var(--ink-soft); }
+.ml-plot .cx-lead { stroke: var(--indigo); stroke-width: 1.2; } .ml-plot .cx-cen { fill: var(--indigo); stroke: var(--surface); stroke-width: 2; }
+.ml-plot .cx-l { font-size: 12px; font-weight: 700; fill: var(--ink-soft); } .ml-plot .cx-l.c { font-family: 'Poppins', sans-serif; font-size: 13px; font-weight: 800; fill: var(--indigo); }
+.ml-plot .rc-move { fill: none; stroke: var(--ink-soft); stroke-width: 1.8; } .ml-plot .rc-ahf3 { fill: var(--ink-soft); }
 .ml-plot .rx-q { stroke: var(--ink); stroke-width: 3; } .ml-plot .rx-qn { stroke: var(--dfs); stroke-width: 3; stroke-dasharray: 7 4; }
 .ml-plot .rx-ahf { fill: var(--ink); } .ml-plot .rx-ahf2 { fill: var(--dfs); }
 .ml-plot .rx-l { font-family: 'Poppins', sans-serif; font-size: 14px; font-weight: 800; } .ml-plot .rx-l.r { fill: var(--bfs); } .ml-plot .rx-l.n { fill: var(--red-ink); } .ml-plot .rx-l.q { fill: var(--ink); } .ml-plot .rx-l.qn { fill: var(--dfs); }
-.ml-plot .rx-l.r[text-anchor="middle"] { font-size: 11px; font-weight: 700; }
+.ml-plot .rx-l.rx-small { font-size: 11px; font-weight: 700; }
 @media (max-width: 520px) { .art-lm7 ~ .wrap .beam-control { flex-wrap: wrap; gap: 0.3rem 0.8rem; } .art-lm7 ~ .wrap .beam-control input[type="range"] { min-width: 8rem; } }
 
 /* ---- Lab 08 (IR): neural text representations, embeddings, semantic search ---- */
