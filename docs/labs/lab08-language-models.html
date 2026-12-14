@@ -487,6 +487,18 @@
     <div class="math-block">\[ c^*(\text{perch}) = \frac{4 \, N_4}{N_3} = \frac{4 \cdot 0}{1} = 0 \]</div>
     <p class="section-lede">Clearly, assigning zero probability to frequently observed species is unreasonable. <b>The absence of evidence is not evidence of impossibility.</b></p>
 
+    <div class="def-mac" role="note" aria-labelledby="def-good-turing">
+      <div class="def-mac-bar"><span class="def-mac-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="def-mac-title">Definition</span></div>
+      <div class="def-mac-body">
+      <p class="def-mac-term" id="def-good-turing">Good–Turing smoothing</p>
+      <p>An item seen \(c\) times gets the adjusted count \(c^*\) and the probability \(P^*\):</p>
+      <div class="math-block">\[ c^* = \frac{(c+1) \, N_{c+1}}{N_c} \qquad\qquad P^* = \frac{c^*}{N} \]</div>
+      <p>All unseen items together get the probability</p>
+      <div class="math-block">\[ P^*(\text{unseen}) = \frac{N_1}{N} \]</div>
+      <p>\(N\) is the total number of observations and \(N_c\) is the number of items seen exactly \(c\) times.</p>
+      </div>
+    </div>
+
     <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">Backoff, interpolation and Witten–Bell smoothing</h3>
     <p class="section-lede">Laplace and Good–Turing smooth the counts of one model. The methods below instead combine the trigram, bigram and unigram models: when a long context has little evidence, a shorter one can help.</p>
     <h4 style="margin:1.6rem 0 0.4rem;">1. Backoff</h4>
