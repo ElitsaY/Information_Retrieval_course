@@ -329,127 +329,168 @@
       <li>Pretend <b>we saw each word one more time than we did</b>. This moves probability mass from "the rich" to "the poor".</li>
       <li><b>Why is it bad?</b> Sometimes ~90% of the probability mass is spread across unseen events, and we must know \(V\) beforehand. An example follows.</li>
     </ul>
-    <p class="section-lede" style="margin-top:1rem;"><b>Example</b>: the row of <i>Sam</i> in the <a href="#bg">bigram playground</a>. <i>Sam</i> is followed by another token 5 times, and there are \(|V| = 6\) possible next tokens (I, am, Sam, do, like, [/s]):</p>
+    <p class="section-lede" style="margin-top:1rem;"><b>Example</b>: the row of <span class="pa-tok tk-in tk-sam">Sam</span> in the <a href="#bg">bigram playground</a>. <span class="pa-tok tk-in tk-sam">Sam</span> occurs 5 times in the text, and there are \(|V| = 6\) possible next tokens (I, am, Sam, do, like, [/s]):</p>
+    <p class="section-lede">Recall the <b>maximum-likelihood estimate</b> (MLE) from <a href="#def-maximum-likelihood-estimate-bigram">Part II</a>, which simply counts, and compare it with Laplace:</p>
+    <div class="math-block">\[ P_{\text{MLE}}(w_i \mid w_{i-1}) = \frac{c(w_{i-1}, w_i)}{c(w_{i-1})} \qquad P_{\text{add-1}}(w_i \mid w_{i-1}) = \frac{c(w_{i-1}, w_i) + 1}{c(w_{i-1}) + |V|} \]</div>
     <div class="table-wrap">
       <table class="summary lap-ex">
         <thead><tr><th>bigram</th><th>count</th><th>MLE: count / 5</th><th>Laplace: (count + 1) / (5 + 6)</th></tr></thead>
         <tbody><tr class=""><td><code>Sam I</code></td><td>3</td><td>3/5 = 0.60</td><td>4/11 ≈ 0.36</td></tr><tr class=""><td><code>Sam [/s]</code></td><td>2</td><td>2/5 = 0.40</td><td>3/11 ≈ 0.27</td></tr><tr class="un"><td><code>Sam am</code></td><td>0</td><td>0</td><td>1/11 ≈ 0.09</td></tr><tr class="un"><td><code>Sam do</code></td><td>0</td><td>0</td><td>1/11 ≈ 0.09</td></tr><tr class="un"><td><code>Sam like</code></td><td>0</td><td>0</td><td>1/11 ≈ 0.09</td></tr><tr class="un"><td><code>Sam Sam</code></td><td>0</td><td>0</td><td>1/11 ≈ 0.09</td></tr><tr class="sum"><td>total</td><td>5</td><td>1</td><td>1</td></tr></tbody>
       </table>
     </div>
-    <p class="caption-note">💡 The four unseen pairs together get \(4/11 \approx 0.36\) of the probability, <b>as much as <i>Sam I</i></b>, the most frequent pair in this row. <i>Sam I</i> itself drops from 0.60 to 0.36. With a large vocabulary there are many more unseen pairs, so they take even more.</p>
+    <p class="caption-note">💡 The four unseen pairs together get \(4/11 \approx 0.36\) of the probability, <b>as much as <span class="pa-tok tk-in tk-sam">Sam</span><span class="pa-tok tk-in tk-i">I</span></b>, the most frequent pair in this row. <span class="pa-tok tk-in tk-sam">Sam</span><span class="pa-tok tk-in tk-i">I</span> itself drops from 0.60 to 0.36.</p>
+    <h4 style="margin:1.4rem 0 0.4rem;">Why is that a problem?</h4>
+    <p class="section-lede">Our vocabulary has only 6 words. A real one has thousands. Keep the same 5 observations of <span class="pa-tok tk-in tk-sam">Sam</span> and grow the vocabulary:</p>
+    <ul class="concept-list">
+      <li><b>Invented counts drown the real ones.</b> Laplace adds 1 to <b>every</b> possible next word. With \(|V| = 100\), the row of <span class="pa-tok tk-in tk-sam">Sam</span> gets 100 invented counts next to our 5 real observations:
+        <div class="ic-box">
+          <span class="pa-t">counts in the row of Sam</span>
+          <div class="ic-grid" aria-hidden="true"><span class="ic-t real-i"></span><span class="ic-t real-i"></span><span class="ic-t real-i"></span><span class="ic-t real-s"></span><span class="ic-t real-s"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span><span class="ic-t inv"></span></div>
+          <p class="ic-key"><span class="ic-t real-i"></span><span><span class="pa-tok tk-in tk-sam">Sam</span><span class="pa-tok tk-in tk-i">I</span> (3)</span><span class="ic-t real-s"></span><span><span class="pa-tok tk-in tk-sam">Sam</span><span class="pa-tok tk-in tk-end">[/s]</span> (2)</span><span class="ic-t inv"></span><span>invented: +1 for each of the 100 words</span></p>
+          <span class="pa-t">the next word after Sam</span>
+          <div class="ic-row "><span class="ic-k">in the data: <span class="pa-tok tk-in tk-i">I</span> in 3 of 5 cases</span><span class="ic-bar"><i style="width:100%"></i></span><span class="ic-v">0.60</span></div><div class="ic-row lap"><span class="ic-k">Laplace: \(P(\text{I} \mid \text{Sam}) = \frac{4}{105}\)</span><span class="ic-bar"><i style="width:6.3%"></i></span><span class="ic-v">0.038</span></div><div class="ic-row lap"><span class="ic-k">Laplace: never seen after <span class="pa-tok tk-in tk-sam">Sam</span>, \(\frac{1}{105}\)</span><span class="ic-bar"><i style="width:1.6%"></i></span><span class="ic-v">0.0095</span></div>
+        </div>
+        <span class="pa-tok tk-in tk-i">I</span> is only <b>4 times</b> more likely than a word we never saw after <span class="pa-tok tk-in tk-sam">Sam</span>, as if it were just a slightly favoured word among 100.</li>
+      <li><b>When is Laplace fine?</b> It depends on how often the first word was seen, compared with the vocabulary size:
+        <div class="table-wrap lf-wrap">
+          <table class="summary lf-tab">
+            <thead><tr><th>first word seen</th><th>counts</th><th>effect of the added 1s</th></tr></thead>
+            <tbody>
+              <tr class="ok"><td><b>many</b> times</td><td>\(c(w_{i-1})\) much larger than \(|V|\)</td><td>they barely change anything: <b>Laplace is fine</b></td></tr>
+              <tr class="bad"><td><b>rarely</b></td><td>\(c(w_{i-1})\) much smaller than \(|V|\)</td><td>the invented counts win: <b>Laplace fails</b>. This is the usual case for bigram rows, because most words are rare.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </li>
+      <li><b>All unseen pairs get the same share.</b> <span class="pa-tok tk-in tk-sam">Sam</span><span class="pa-tok tk-in tk-sam">Sam</span> gets as much as <span class="pa-tok tk-in tk-sam">Sam</span><span class="pa-tok tk-in">likes</span>, although one is nonsense and the other a normal sentence start.</li>
+      <li><b>The model loses its use.</b> Every pair we have seen gets only a few times the probability of a pair we never saw, so the probabilities say little about what actually happened in the text. Pick two sentences:
+        <ul>
+          <li><span class="pa-tok tk-in tk-sam">Sam</span><span class="pa-tok tk-in tk-i">I</span><span class="pa-tok tk-in">am</span>: all of its pairs ([s] Sam, Sam I, I am, am [/s]) occur in the training text. It is a good sentence.</li>
+          <li><span class="pa-tok tk-in">am</span><span class="pa-tok tk-in">like</span><span class="pa-tok tk-in">do</span>: none of its pairs occur. It is a random word sequence.</li>
+        </ul>
+        <mark class="qd-t rf-q">A good model should give the first a far higher probability</mark>. Better methods move <b>less</b> mass to the unseen pairs, and move it more wisely: add-\(\beta\) with a small \(\beta\), Good–Turing and backoff (below).</li>
+    </ul>
     <div class="dt-ex-list" style="margin-top:1rem;">
       <details class="dt-ex"><summary><span class="dt-ex-no">4</span><span class="dt-ex-q">Bigram model with Laplace smoothing on the same five sentences. Give P(do|[s]), P(do|Sam), P(Sam|[s]), P(Sam|do), P(I|Sam), P(I|do), P(like|I). Then: which is more probable, (8) [s] do Sam I like or (9) [s] Sam do I like?</span></summary>
         <div class="dt-ex-sol"><p>\(|V| = 6\): the tokens that can follow a word (I, am, Sam, do, like, [/s]). Histories: [s] 5 times, Sam 5, I 5, do 2. P(do|[s]) = (1+1)/(5+6) = 2/11; P(do|Sam) = (0+1)/11 = 1/11; P(Sam|[s]) = (3+1)/11 = 4/11; P(Sam|do) = (0+1)/(2+6) = 1/8; P(I|Sam) = (3+1)/11 = 4/11; P(I|do) = (1+1)/8 = 1/4; P(like|I) = (2+1)/11 = 3/11.</p><p>(8) = \(\frac{2}{11} \cdot \frac18 \cdot \frac{4}{11} \cdot \frac{3}{11} = \frac{3}{1331} \approx 0.00225\); (9) = \(\frac{4}{11} \cdot \frac{1}{11} \cdot \frac14 \cdot \frac{3}{11} = \frac{3}{1331}\). <b>Equally probable.</b> Without smoothing both would be 0 (neither "do Sam" nor "Sam do" occurs).</p></div></details>
     </div>
 
     <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">Good–Turing</h3>
-    <p class="section-lede"><b>Intuition</b>: you go fishing and catch <b>18 fish</b> of 6 species:</p>
-    <div class="fs-catch" role="img" aria-label="The catch: 10 carp, 3 perch, 2 whitefish, 1 trout, 1 salmon, 1 eel, and no fish of a new species">
-      <div class="fs-row "><span class="fs-name">carp</span><span class="fs-fishes"><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg></span><span class="fs-n">10</span></div><div class="fs-row "><span class="fs-name">perch</span><span class="fs-fishes"><svg class="fs-f perch" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f perch" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f perch" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg></span><span class="fs-n">3</span></div><div class="fs-row "><span class="fs-name">whitefish</span><span class="fs-fishes"><svg class="fs-f white" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f white" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg></span><span class="fs-n">2</span></div><div class="fs-row once"><span class="fs-name">trout</span><span class="fs-fishes"><svg class="fs-f trout" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg></span><span class="fs-n">1</span></div><div class="fs-row once"><span class="fs-name">salmon</span><span class="fs-fishes"><svg class="fs-f salmon" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg></span><span class="fs-n">1</span></div><div class="fs-row once"><span class="fs-name">eel</span><span class="fs-fishes"><svg class="fs-f eel" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg></span><span class="fs-n">1</span></div><div class="fs-row new"><span class="fs-name">new species</span><span class="fs-fishes"><svg class="fs-f fs-new" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><text x="16" y="10.5" text-anchor="middle">?</text></svg></span><span class="fs-n">0</span></div>
-      <p class="fs-key"><span class="fs-sw"></span><span>species seen <b>once</b>: \(N_1 = 3\)</span></p>
+    <h4 style="margin:1.6rem 0 0.4rem;">1. What problem are we trying to solve?</h4>
+    <p class="section-lede">You go fishing and catch <b>18 fish</b>:</p>
+    <div class="fs-catch" role="img" aria-label="The catch: 10 carp, 3 perch, 2 whitefish, 1 trout, 1 salmon, 1 eel; 18 fish in total">
+      <div class="fs-row"><span class="fs-name">carp</span><span class="fs-fishes"><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg></span><span class="fs-n">10</span></div><div class="fs-row"><span class="fs-name">perch</span><span class="fs-fishes"><svg class="fs-f perch" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f perch" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f perch" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg></span><span class="fs-n">3</span></div><div class="fs-row"><span class="fs-name">whitefish</span><span class="fs-fishes"><svg class="fs-f white" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f white" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg></span><span class="fs-n">2</span></div><div class="fs-row"><span class="fs-name">trout</span><span class="fs-fishes"><svg class="fs-f trout" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg></span><span class="fs-n">1</span></div><div class="fs-row"><span class="fs-name">salmon</span><span class="fs-fishes"><svg class="fs-f salmon" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg></span><span class="fs-n">1</span></div><div class="fs-row"><span class="fs-name">eel</span><span class="fs-fishes"><svg class="fs-f eel" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg></span><span class="fs-n">1</span></div><div class="fs-row fs-total"><span class="fs-name">total</span><span></span><span class="fs-n">18</span></div>
     </div>
-    <ol class="concept-list steps" style="margin-top:1rem;">
-      <li><b>How likely is the next fish a trout?</b> Counting gives \(1/18\).</li>
-      <li><b>How likely is a new species</b> (catfish, bass)? We have never caught one, so counting gives 0. Good–Turing's idea: <b>use the species we saw once to estimate the ones we have not seen</b>. Three species were seen once, so \(P(\text{new}) = N_1 / N = 3/18\).</li>
-      <li>That probability must come from somewhere, so the seen species get a little less: the trout gets <b>less than 1/18</b>. With the formula below, \(c^*(\text{trout}) = 2 \cdot N_2 / N_1 = 2 \cdot 1/3 = 2/3\), so \(P^*(\text{trout}) = \frac{2/3}{18} = \frac{1}{27}\).</li>
-    </ol>
-    <div class="def-mac" role="note" aria-labelledby="def-good-turing">
-      <div class="def-mac-bar"><span class="def-mac-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="def-mac-title">Definition</span></div>
-      <div class="def-mac-body">
-      <p class="def-mac-term" id="def-good-turing">Good–Turing</p>
-      <div class="math-block">\[ P(\text{unseen}) = \frac{N_1}{N} \qquad c^* = \frac{(c+1)\,N_{c+1}}{N_c} \qquad P^*(x) = \frac{c^*}{N} \]</div>
-      <p>\(N_c\) = the number of n-grams (species) that occur exactly \(c\) times; \(N\) = the total count.</p>
-      </div>
-    </div>
-    <h4 style="margin:1.4rem 0 0.4rem;">Try it: a Good–Turing calculator</h4>
-    <p class="section-lede">Edit the counts. The table shows \(N_c\), the re-estimated counts and probabilities.</p>
-    <div class="playground">
-      <div class="pg-controls"><div class="strategy-pick" id="gt-pre"></div></div>
-      <input id="gt-in" class="ii-input" spellcheck="false" autocomplete="off" aria-label="Counts, as name:count">
-      <div id="gt-out" style="margin-top:0.8rem;"></div>
-    </div>
-    <ul class="concept-list" style="margin-top:1rem;">
-      <li><b>The notebook's example</b> is the words that follow "I" in the five sentences: am 2, like 2, do 1, so \(N = 5\), \(N_1 = 1\), \(N_2 = 2\). P(unseen) = 1/5; \(c^*(do) = 2 \cdot 2 / 1 = 4\), so \(P^*(do) = 4/5\) (load <b>After "I"</b>).</li>
-      <li><b>Problems</b>: when a word occurs \(c\) times but <b>no word occurs \(c+1\) times</b>, \(c^* = 0\) (am and like above, since \(N_3 = 0\)), and with tiny data \(c^*\) can even exceed \(c\) (do: 1 → 4). Real implementations smooth the \(N_c\) values first.</li>
-      <li>And if \(c(\text{amazing} \mid \text{weather}) = 0\) and \(c(\text{amazing} \mid \text{trout}) = 0\), smoothing gives both unseen bigrams the same probability, although the first should be more likely, as <i>weather</i> is the more frequent word. So combine unigram, bigram and trigram models.</li>
+    <p class="section-lede" style="margin-top:1rem;">Someone asks: <mark class="qd-t rf-q">what is the probability that the next fish is a species you have never seen before?</mark> Ordinary counting says:</p>
+    <ul class="concept-list rf-parts">
+      <li>carp: \(10/18\)</li>
+      <li>trout: \(1/18\)</li>
+      <li>a completely new species: \(0/18\)</li>
     </ul>
+    <p class="section-lede" style="margin-top:1rem;">But surely there are other species in the lake. Not having caught them does not mean they do not exist. This is the problem Good–Turing solves.</p>
+    <h4 style="margin:1.6rem 0 0.4rem;">2. The most important intuition</h4>
+    <p class="section-lede">Imagine two lakes, and in each you have caught 18 fish:</p>
+    <div class="lk-pair">
+      <div class="lk-card"><span class="pa-t">Lake A</span><div class="lk-fish"><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f carp" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg></div><p>All 18 fish are <b>carp</b>.</p><p class="lk-once">species seen exactly once: <b>0</b></p></div>
+      <div class="lk-card"><span class="pa-t">Lake B</span><div class="lk-fish"><svg class="fs-f " viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z" style="fill: hsl(0 45% 55%)"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5" style="fill: hsl(0 45% 55%)"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f " viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z" style="fill: hsl(18 45% 55%)"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5" style="fill: hsl(18 45% 55%)"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f " viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z" style="fill: hsl(32 45% 55%)"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5" style="fill: hsl(32 45% 55%)"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f " viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z" style="fill: hsl(45 45% 55%)"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5" style="fill: hsl(45 45% 55%)"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f " viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z" style="fill: hsl(58 45% 55%)"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5" style="fill: hsl(58 45% 55%)"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f " viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z" style="fill: hsl(75 45% 55%)"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5" style="fill: hsl(75 45% 55%)"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f " viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z" style="fill: hsl(95 45% 55%)"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5" style="fill: hsl(95 45% 55%)"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f " viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z" style="fill: hsl(120 45% 55%)"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5" style="fill: hsl(120 45% 55%)"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f " viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z" style="fill: hsl(145 45% 55%)"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5" style="fill: hsl(145 45% 55%)"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f " viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z" style="fill: hsl(165 45% 55%)"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5" style="fill: hsl(165 45% 55%)"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f " viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z" style="fill: hsl(180 45% 55%)"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5" style="fill: hsl(180 45% 55%)"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f " viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z" style="fill: hsl(195 45% 55%)"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5" style="fill: hsl(195 45% 55%)"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f " viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z" style="fill: hsl(210 45% 55%)"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5" style="fill: hsl(210 45% 55%)"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f " viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z" style="fill: hsl(225 45% 55%)"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5" style="fill: hsl(225 45% 55%)"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f " viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z" style="fill: hsl(240 45% 55%)"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5" style="fill: hsl(240 45% 55%)"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f " viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z" style="fill: hsl(335 45% 55%)"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5" style="fill: hsl(335 45% 55%)"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f " viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z" style="fill: hsl(348 45% 55%)"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5" style="fill: hsl(348 45% 55%)"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f " viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z" style="fill: hsl(8 45% 55%)"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5" style="fill: hsl(8 45% 55%)"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg></div><p>All 18 fish are <b>different species</b>.</p><p class="lk-once">species seen exactly once: <b>18</b></p></div>
+    </div>
+    <p class="section-lede" style="margin-top:1rem;">In which lake are you more likely to discover a new species? Lake B, of course. <mark class="qd-t rf-q">The more species you have seen only once, the more reason to believe there are species you have not discovered yet.</mark> That is the basic intuition behind Good–Turing.</p>
+    <h4 style="margin:1.6rem 0 0.4rem;">3. What is \(N_c\)?</h4>
+    <p class="section-lede">We count two different things:</p>
+    <ul class="concept-list rf-parts">
+      <li>\(c\): how many times a particular species appears;</li>
+      <li>\(N_c\): how many different species appear exactly \(c\) times.</li>
+    </ul>
+    <div class="table-wrap nc-wrap">
+      <table class="summary nc-tab">
+        <thead><tr><th>count \(c\)</th><th>species with that count</th><th>\(N_c\)</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>trout, salmon, eel</td><td>3</td></tr>
+          <tr><td>2</td><td>whitefish</td><td>1</td></tr>
+          <tr><td>3</td><td>perch</td><td>1</td></tr>
+          <tr><td>4</td><td>none</td><td>0</td></tr>
+          <tr><td>…</td><td>…</td><td>…</td></tr>
+          <tr><td>10</td><td>carp</td><td>1</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="section-lede" style="margin-top:1rem;">So \(N_1 = 3\) simply means that three species were seen exactly once. And \(N = 18\) is the total number of fish.</p>
+    <h4 style="margin:1.6rem 0 0.4rem;">4. Where does that probability come from?</h4>
+    <p class="section-lede">Ordinary counting gives 100% of the probability to the species we know. Good–Turing keeps \(N_1 / N = 3/18 \approx 16.7\%\) for unknown species: the share of fish whose species was seen only once (the intuition of step 2).</p>
+    <div class="gp-pies" role="img" aria-label="Counting gives all probability to seen species; Good–Turing keeps 3/18 for unseen species">
+      <figure class="gp-fig"><figcaption>Ordinary counting</figcaption><svg class="gp-pie" viewBox="0 0 160 160" aria-hidden="true"><circle class="gp-s seen" cx="80" cy="80" r="70"/></svg><ul class="gp-leg"><li><span class="gp-sw seen"></span><span>seen species</span><b>18/18</b></li><li><span class="gp-sw new"></span><span>unseen species</span><b>0</b></li></ul></figure>
+      <figure class="gp-fig"><figcaption>Good–Turing</figcaption><svg class="gp-pie" viewBox="0 0 160 160" aria-hidden="true"><path class="gp-s seen" d="M80,80 L80.00,10.00 A70,70 0 1 1 19.38,45.00 Z"/><path class="gp-s new" d="M80,80 L19.38,45.00 A70,70 0 0 1 80.00,10.00 Z"/></svg><ul class="gp-leg"><li><span class="gp-sw seen"></span><span>seen species</span><b>15/18</b></li><li><span class="gp-sw new"></span><span>unseen species</span><b>3/18</b></li></ul></figure>
+    </div>
+    <p class="section-lede">We cannot create extra probability: <mark class="qd-t rf-q">everything must still add up to 1</mark>. So the probabilities of the known species must go down a little. That is what the second formula does.</p>
+    <h4 style="margin:1.6rem 0 0.4rem;">5. Understanding the formula</h4>
+    <p class="section-lede">Suppose we want to estimate the probability of catching a species that we have seen exactly once before.</p>
+    <p class="section-lede"><b>The solution: simulate future observations using our existing data.</b></p>
+    <p class="section-lede">We temporarily hide one fish, treat the remaining 17 fish as our past observations, and pretend that the hidden fish is our next catch.</p>
+    <p class="section-lede">Consider the two whitefish:</p>
+    <div class="rm-box" role="img" aria-label="Before: 2 whitefish. Hide one: 1 whitefish remains. Reveal it: we catch a species previously seen exactly once.">
+      <div class="rm-side"><span class="rm-k">Before</span><span class="rm-fish"><svg class="fs-f white" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg><svg class="fs-f white" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg></span><span class="rm-n">2 whitefish</span></div>
+      <div class="rm-arrow"><span>hide one</span><svg viewBox="0 0 120 16" aria-hidden="true"><line x1="2" y1="8" x2="114" y2="8"/><path d="M106,2 L116,8 L106,14"/></svg></div>
+      <div class="rm-side"><span class="rm-k">Hide one</span><span class="rm-fish"><svg class="fs-f white" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg></span><span class="rm-n">1 whitefish remains</span></div>
+      <div class="rm-arrow"><span>reveal it</span><svg viewBox="0 0 120 16" aria-hidden="true"><line x1="2" y1="8" x2="114" y2="8"/><path d="M106,2 L116,8 L106,14"/></svg></div>
+      <div class="rm-side"><span class="rm-k">Reveal it</span><span class="rm-fish"><svg class="fs-f white" viewBox="0 0 28 14" aria-hidden="true"><path class="fs-tail" d="M0,1 L7,7 L0,13 Z"/><ellipse class="fs-body" cx="16" cy="7" rx="11" ry="5.5"/><circle class="fs-eye" cx="22.5" cy="5.8" r="1.3"/></svg></span><span class="rm-n">seen once before</span></div>
+      <p class="rm-say">We catch a species previously seen exactly once</p>
+    </div>
+    <p class="section-lede">Why whitefish? Because <mark class="qd-t rf-q">it provides evidence of a species that was seen once and then appeared again.</mark></p>
+    <p class="section-lede">We repeat this experiment for every fish, returning the hidden fish each time.</p>
+    <div class="table-wrap nc-wrap">
+      <table class="summary nc-tab hx-tab">
+        <thead><tr><th>hidden fish</th><th>previous count</th><th>possible experiments</th></tr></thead>
+        <tbody>
+          <tr><td>carp</td><td>9</td><td>10</td></tr>
+          <tr><td>perch</td><td>2</td><td>3</td></tr>
+          <tr class="hx-hit"><td><b>whitefish</b></td><td><b>1</b></td><td><b>2</b></td></tr>
+          <tr><td>trout</td><td>0</td><td>1</td></tr>
+          <tr><td>salmon</td><td>0</td><td>1</td></tr>
+          <tr><td>eel</td><td>0</td><td>1</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="section-lede">In 2 out of 18 experiments, we caught a species that had previously been seen exactly once. We therefore use this result to estimate:</p>
+    <div class="math-block">\[ P(\text{catching any species seen once}) \approx \frac{2}{18} \]</div>
+    <p class="section-lede"><b>Notice that we are estimating the probability of a frequency group, not of whitefish specifically.</b></p>
+    <p class="section-lede">Now return to our full collection of 18 fish. Which species have we seen exactly once? Trout, salmon and eel. Good–Turing applies the estimated group probability to these three species:</p>
+    <div class="math-block">\[ P(\text{trout}) + P(\text{salmon}) + P(\text{eel}) \approx \frac{2}{18} \]</div>
+    <p class="section-lede">Since all three have the same observed frequency, Good–Turing assigns them equal probabilities:</p>
+    <div class="math-block">\[ P^*(\text{trout}) = \frac{2/18}{3} = \frac{1}{27} \]</div>
+    <p class="section-lede">We are not claiming that their true probabilities must equal this value. We are using historical evidence about once-seen species to estimate how likely our current once-seen species are to appear again.</p>
+
+    <h4 style="margin:1.4rem 0 0.4rem;">Generalizing the idea</h4>
+    <p class="section-lede"><mark class="qd-t rf-q">To estimate the probability of encountering a species previously seen \(c\) times, we must hide a fish from a species observed \(c+1\) times.</mark> Why \(c+1\)? Because removing one observation leaves exactly \(c\) observations.</p>
+    <div class="math-block">\[ \underbrace{\frac{(c+1) \, N_{c+1}}{N}}_{\text{estimated group probability}} \quad\div\quad \underbrace{N_c}_{\text{species in the group}} \]</div>
+    <p class="section-lede">Good–Turing expresses this using an <b>adjusted count</b>:</p>
+    <div class="math-block">\[ c^* = \frac{(c+1) \, N_{c+1}}{N_c} \]</div>
+    <p class="section-lede">where:</p>
+    <ul class="concept-list rf-parts">
+      <li>\(c+1\): number of fish we could hide from each species;</li>
+      <li>\(N_{c+1}\): number of species observed exactly \(c+1\) times;</li>
+      <li>\(N_c\): number of species sharing the estimated probability.</li>
+    </ul>
+    <div class="fm-card">
+      <p class="fm-h">For trout:</p>
+      <div class="math-block">\[ c^* = \frac{2 \cdot N_2}{N_1} = \frac{2 \cdot 1}{3} = \frac{2}{3} \]</div>
+      <p class="fm-note">Its <b>adjusted count</b> is 0.667 instead of 1.</p>
+      <hr>
+      <p class="fm-h">Dividing by the total number of observations gives:</p>
+      <div class="math-block">\[ P^*(\text{trout}) = \frac{c^*}{N} = \frac{2/3}{18} = \frac{1}{27} \]</div>
+    </div>
+
+    <h4 style="margin:1.6rem 0 0.4rem;">6. Why does it break for carp and perch?</h4>
+    <p class="section-lede">The raw Good–Turing formula relies on evidence from species observed one additional time. For carp, which was observed 10 times, we need species observed 11 times:</p>
+    <div class="math-block">\[ c^*(\text{carp}) = \frac{11 \, N_{11}}{N_{10}} = \frac{11 \cdot 0}{1} = 0 \]</div>
+    <p class="section-lede">Similarly, for perch:</p>
+    <div class="math-block">\[ c^*(\text{perch}) = \frac{4 \, N_4}{N_3} = \frac{4 \cdot 0}{1} = 0 \]</div>
+    <p class="section-lede">Clearly, assigning zero probability to frequently observed species is unreasonable. <b>The absence of evidence is not evidence of impossibility.</b></p>
 
     <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">Backoff and interpolation</h3>
     <ul class="concept-list">
       <li><b>Backoff</b>: use the trigram if you have good evidence for it, otherwise the bigram, otherwise the unigram.</li>
       <li><b>Interpolation</b>: always mix all three, \(P(w_i \mid w_{i-2}, w_{i-1}) = \lambda_1 P(w_i \mid w_{i-2}, w_{i-1}) + \lambda_2 P(w_i \mid w_{i-1}) + \lambda_3 P(w_i)\), with \(\lambda_1 + \lambda_2 + \lambda_3 = 1\). Estimate the \(\lambda\)s on a development set.</li>
       <li><b>Witten–Bell smoothing</b>: \(\lambda\) depends on the context. With \(u(h)\) = the number of <b>different</b> words seen after the history \(h\) and \(c(h)\) = its count: \(P_{WB}(w \mid h) = \lambda_h P_{ML}(w \mid h) + (1 - \lambda_h) P_{WB}(w \mid h')\), where \(h'\) is the shorter history and \(1 - \lambda_h = \frac{u(h)}{u(h) + c(h)}\). A history followed by many different words is more likely to be followed by a new one, so it backs off more.</li>
-    </ul>
-    <p class="caption-note">💡 Corrected from the notebook: it gave the weight \(\frac{u}{u + c}\) to the <b>higher-order</b> model and mixed bigram and trigram notation in one formula. In Witten–Bell, \(\frac{u}{u + c}\) is the weight of the <b>lower-order</b> model (Chen &amp; Goodman, <a href="https://dash.harvard.edu/handle/1/25104739" target="_blank" rel="noopener"><i>An Empirical Study of Smoothing Techniques for Language Modeling</i></a>, 1998).</p>
-    <p class="section-lede" style="margin-top:1rem;"><b>The notebook's exercise, with results</b>: train unigram, bigram and trigram models on 90% of <i>Emma</i>, and compute their perplexity on the rest of <i>Emma</i>, on <i>Persuasion</i> (also Austen) and on <i>Moby Dick</i> (Melville), with add-one smoothing and with interpolation.</p>
-    <details class="code-card">
-      <summary>
-        <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="code-file">perplexity.py (one possible solution)</span>
-        <span class="code-lang">Python</span>
-        <button type="button" class="code-copy">Copy</button>
-        <span class="code-chevron" aria-hidden="true">▾</span>
-      </summary>
-      <pre class="code-body"><code class="lang-py">import math
-from collections import Counter
-from nltk.corpus import gutenberg
-
-def sents(fileid):
-    return [["&lt;s&gt;", "&lt;s&gt;"] + [w.lower() for w in s] + ["&lt;/s&gt;"] for s in gutenberg.sents(fileid)]
-
-emma = sents("austen-emma.txt")
-cut = int(0.9 * len(emma))
-train, test_emma = emma[:cut], emma[cut:]
-tests = {"Emma (held out)": test_emma,
-         "Persuasion (Austen)": sents("austen-persuasion.txt"),
-         "Moby Dick (Melville)": sents("melville-moby_dick.txt")}
-
-vocab = {w for s in train for w in s} | {"&lt;unk&gt;"}
-unk = lambda s: [w if w in vocab else "&lt;unk&gt;" for w in s]
-train = [unk(s) for s in train]
-c1 = Counter(w for s in train for w in s[2:])
-c2 = Counter(tuple(s[i-1:i+1]) for s in train for i in range(2, len(s)))
-c3 = Counter(tuple(s[i-2:i+1]) for s in train for i in range(2, len(s)))
-h1 = Counter(tuple(s[i-1:i]) for s in train for i in range(2, len(s)))
-h2 = Counter(tuple(s[i-2:i]) for s in train for i in range(2, len(s)))
-N, V = sum(c1.values()), len(vocab)
-
-def p_uni(w): return (c1[w] + 1) / (N + V)                              # add-one
-def p_bi(u, w): return (c2[(u, w)] + 1) / (h1[(u,)] + V)                 # add-one
-def p_tri(t, u, w): return (c3[(t, u, w)] + 1) / (h2[(t, u)] + V)        # add-one
-def p_interp(t, u, w, l=(0.6, 0.3, 0.1)):                                # MLE mixed, uni add-one
-    tri = c3[(t, u, w)] / h2[(t, u)] if h2[(t, u)] else 0
-    bi = c2[(u, w)] / h1[(u,)] if h1[(u,)] else 0
-    return l[0] * tri + l[1] * bi + l[2] * p_uni(w)
-
-def perplexity(test, p):
-    logp, n = 0.0, 0
-    for s in map(unk, test):
-        for i in range(2, len(s)):
-            logp += math.log(p(s[i-2], s[i-1], s[i])); n += 1
-    return math.exp(-logp / n)
-
-models = {"unigram, add-one": lambda t, u, w: p_uni(w),
-          "bigram, add-one": lambda t, u, w: p_bi(u, w),
-          "trigram, add-one": p_tri,
-          "interpolated 3/2/1-gram": p_interp}
-for name, test in tests.items():
-    print(name, {m: round(perplexity(test, p)) for m, p in models.items()})</code></pre>
-    </details>
-    <div class="table-wrap">
-      <table class="summary sc-small rr-num">
-        <thead><tr><th>Test text</th><th>Unknown words</th><th>Unigram, add-one</th><th>Bigram, add-one</th><th>Trigram, add-one</th><th>Interpolated (0.6 / 0.3 / 0.1)</th></tr></thead>
-        <tbody>
-          <tr data-s="bfs"><td><b>Emma</b> (held-out 10%)</td><td>1.9%</td><td>417</td><td>722</td><td>3,204</td><td class="hl">208</td></tr>
-          <tr data-s="bfs"><td><b>Persuasion</b> (Austen)</td><td>5.0%</td><td>525</td><td>912</td><td>3,694</td><td class="hl">375</td></tr>
-          <tr data-s="bfs"><td><b>Moby Dick</b> (Melville)</td><td>16.5%</td><td class="hl">1,043</td><td>1,716</td><td>5,096</td><td>2,146</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <ul class="concept-list" style="margin-top:1rem;">
-      <li><b>Add-one gets worse as \(n\) grows</b>: a trigram history has been seen only a few times, so adding 1 for each of the 6,917 vocabulary words hands almost all the probability to unseen trigrams. Exactly the "90% of the mass" problem.</li>
-      <li><b>Interpolation wins on text like the training data</b> (208 on <i>Emma</i>), but with untuned weights it is worse than the add-one unigram and bigram models on <i>Moby Dick</i> (2,146), where Austen's bigrams and trigrams mislead. That is why the \(\lambda\)s are tuned on a development set.</li>
-      <li><b>Different distribution, higher perplexity</b>: the same model is least perplexed by <i>Emma</i>, then by another Austen novel, then by Melville.</li>
     </ul>
   </section>
 

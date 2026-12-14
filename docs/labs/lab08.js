@@ -117,27 +117,6 @@ function initPerplexity() {
   P.addEventListener('input', render); render();
 }
 
-/* ---------- Part III: Good–Turing ---------- */
-function initGoodTuring() {
-  const inp = document.getElementById('gt-in'), out = document.getElementById('gt-out');
-  const P = { fish: ['Fishing', 'carp:10, perch:3, whitefish:2, trout:1, salmon:1, eel:1'], afterI: ['After "I"', 'am:2, like:2, do:1'] };
-  pills(document.getElementById('gt-pre'), Object.entries(P).map(([k, v]) => [k, v[0]]), 'fish', (k) => { inp.value = P[k][1]; render(); });
-  inp.value = P.fish[1];
-  function render() {
-    const counts = inp.value.split(',').map(s => s.trim().split(':')).filter(p => p.length === 2 && +p[1] > 0).map(([n, c]) => [n.trim(), Math.round(+c)]);
-    if (!counts.length) { out.innerHTML = '<p class="note">Type counts as name:count, separated by commas.</p>'; return; }
-    const G = goodTuring(counts);
-    out.innerHTML = `<p class="big">\\(N = ${G.N}\\), \\(N_1 = ${G.Nc.get(1) || 0}\\): \\(P(\\text{unseen}) = N_1 / N = ${frac(G.Nc.get(1) || 0, G.N)} \\approx ${f3(G.unseen)}\\)</p>` +
-      `<div class="table-wrap"><table class="summary sc-small rr-num"><thead><tr><th>item</th><th>\\(c\\)</th><th>MLE \\(c/N\\)</th><th>\\(N_c\\)</th><th>\\(N_{c+1}\\)</th><th>\\(c^* = (c+1)N_{c+1}/N_c\\)</th><th>\\(P^* = c^*/N\\)</th></tr></thead><tbody>` +
-      G.rows.map(r => `<tr><td><b>${esc(r.n)}</b></td><td>${r.c}</td><td>${frac(r.c, G.N)}</td><td>${r.nc}</td><td>${r.nc1}</td><td class="${r.cs === 0 ? 'gt-bad' : r.cs > r.c ? 'gt-bad' : ''}">${+r.cs.toFixed(3)}</td><td>${f3(r.p)}</td></tr>`).join('') + '</tbody></table></div>' +
-      (G.rows.some(r => r.cs === 0) ? `<p class="note">❗ \\(c^* = 0\\) where no item occurs \\(c + 1\\) times: the "no word occurs \\(c+1\\) times" problem.</p>` : '') +
-      (G.rows.some(r => r.cs > r.c) ? `<p class="note">❗ \\(c^* > c\\): with so little data the estimate is unreliable.</p>` : '');
-    mathIn(out);
-  }
-  inp.addEventListener('input', render);
-  render();
-}
-
 /* ---------- Part V: query likelihood on a toy collection ---------- */
 function initQlToy() {
   const Q = document.getElementById('ql-q'), L = document.getElementById('ql-l'), box = document.getElementById('ql-docs'), out = document.getElementById('ql-out');
@@ -172,7 +151,6 @@ document.addEventListener('DOMContentLoaded', () => {
   initHero();
   initBigram();
   initPerplexity();
-  initGoodTuring();
   initQlToy();
 });
 
