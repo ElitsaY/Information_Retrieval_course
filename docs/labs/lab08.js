@@ -117,6 +117,31 @@ function initPerplexity() {
   P.addEventListener('input', render); render();
 }
 
+/* ---------- Part III: interpolation weights ---------- */
+function initInterp() {
+  const tri = document.getElementById('ip-tri'); if (!tri) return;
+  const bi = document.getElementById('ip-bi');
+  const P = [0.20, 0.30, 0.05];
+  function render(changed) {
+    let t = +tri.value, b = +bi.value;
+    bi.max = 100 - t;
+    if (b > 100 - t) { b = 100 - t; bi.value = b; }
+    const u = 100 - t - b, L = [t / 100, b / 100, u / 100];
+    document.getElementById('ip-tri-val').textContent = t + '%';
+    document.getElementById('ip-bi-val').textContent = b + '%';
+    document.getElementById('ip-uni').textContent = u + '%';
+    document.getElementById('ip-bar').innerHTML = [['Trigram', t, 'tri'], ['Bigram', b, 'bi'], ['Unigram', u, 'uni']]
+      .filter(x => x[1] > 0).map(([n, v, c]) => `<span class="ip-seg ${c}" style="flex:${v}"><span>${n}</span><b>${v}%</b></span>`).join('');
+    const p = L.reduce((s, l, i) => s + l * P[i], 0);
+    const f = document.getElementById('ip-f');
+    f.textContent = `\\[ P = ${L[0].toFixed(2)} \\cdot 0.20 + ${L[1].toFixed(2)} \\cdot 0.30 + ${L[2].toFixed(2)} \\cdot 0.05 = ${p.toFixed(4)} \\]`;
+    if (window.renderMathInElement) renderMathInElement(f, { delimiters: [{ left: '\\[', right: '\\]', display: true }], throwOnError: false });
+    document.getElementById('ip-p').textContent = p.toFixed(4);
+  }
+  tri.addEventListener('input', render); bi.addEventListener('input', render);
+  render();
+}
+
 /* ---------- Part V: query likelihood on a toy collection ---------- */
 function initQlToy() {
   const Q = document.getElementById('ql-q'), L = document.getElementById('ql-l'), box = document.getElementById('ql-docs'), out = document.getElementById('ql-out');
@@ -151,6 +176,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initHero();
   initBigram();
   initPerplexity();
+  initInterp();
   initQlToy();
 });
 

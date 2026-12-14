@@ -37,12 +37,13 @@
       <li><a href="lab061-working-example.html"><span class="lm-n">06.1</span>Working Example</a></li>
       <li><a href="lab07-query-expansion.html"><span class="lm-n">07</span>Query Expansion and Relevance Feedback</a></li>
       <li><a href="lab08-language-models.html"><span class="lm-n">08</span>Language Modeling</a></li>
-      <li><a href="lab09-dense-retrieval.html"><span class="lm-n">09</span>Neural Text Representations</a></li>
-      <li><a href="lab10-sentence-embeddings.html"><span class="lm-n">10</span>Sentence Embeddings and Semantic Search</a></li>
-      <li><a href="lab11-ann-faiss.html"><span class="lm-n">11</span>Dense Retrieval and Vector Databases</a></li>
-      <li><a href="lab12-hybrid-reranking.html"><span class="lm-n">12</span>Hybrid Retrieval and Reranking</a></li>
-      <li><a href="lab13-rag.html"><span class="lm-n">13</span>Retrieval-Augmented Generation</a></li>
-      <li><a href="lab14-rag-evaluation.html"><span class="lm-n">14</span>Evaluating RAG Systems</a></li>
+      <li><a href="lab09-machine-learning.html"><span class="lm-n">09</span>Introduction to Machine Learning</a></li>
+      <li><a href="lab10-dense-retrieval.html"><span class="lm-n">10</span>Neural Text Representations</a></li>
+      <li><a href="lab11-sentence-embeddings.html"><span class="lm-n">11</span>Sentence Embeddings and Semantic Search</a></li>
+      <li><a href="lab12-ann-faiss.html"><span class="lm-n">12</span>Dense Retrieval and Vector Databases</a></li>
+      <li><a href="lab13-hybrid-reranking.html"><span class="lm-n">13</span>Hybrid Retrieval and Reranking</a></li>
+      <li><a href="lab14-rag.html"><span class="lm-n">14</span>Retrieval-Augmented Generation</a></li>
+      <li><a href="lab15-rag-evaluation.html"><span class="lm-n">15</span>Evaluating RAG Systems</a></li>
     </ol>
     </div>
     <div class="lm-panel" id="lm-quiz" role="tabpanel" aria-labelledby="lm-t-quiz" hidden>
@@ -233,7 +234,16 @@
 
           <tr class="tp-part ucs"><td colspan="3">Part 3 · Neural retrieval and RAG</td></tr>
           <tr>
-            <td class="tp-topic"><span class="lab-num">09</span><a href="lab09-dense-retrieval.html">Neural Text Representations</a></td>
+            <td class="tp-topic"><span class="lab-num">09</span><a href="lab09-machine-learning.html">Introduction to Machine Learning</a></td>
+            <td class="tp-vis"><svg viewBox="0 0 120 72" role="img" aria-label="Two classes of points separated by a line">
+              <circle class="tv-chip c4 f" cx="16" cy="18" r="5"/><circle class="tv-chip c4 f" cx="30" cy="30" r="5"/><circle class="tv-chip c4 f" cx="14" cy="42" r="5"/><circle class="tv-chip c4 f" cx="34" cy="12" r="5"/><circle class="tv-chip c4 f" cx="44" cy="26" r="5"/>
+              <circle class="tv-chip c1 f" cx="80" cy="48" r="5"/><circle class="tv-chip c1 f" cx="96" cy="36" r="5"/><circle class="tv-chip c1 f" cx="104" cy="58" r="5"/><circle class="tv-chip c1 f" cx="74" cy="62" r="5"/><circle class="tv-chip c1 f" cx="90" cy="54" r="5"/>
+              <path class="tv-arrow" d="M30 68L92 4" stroke-dasharray="4 3"/>
+            </svg></td>
+            <td class="tp-desc">The machine-learning vocabulary the neural labs build on: models and training, data splits, supervised and unsupervised learning, features, bias and variance, and when to use the classic algorithms.</td>
+          </tr>
+          <tr>
+            <td class="tp-topic"><span class="lab-num">10</span><a href="lab10-dense-retrieval.html">Neural Text Representations</a></td>
             <td class="tp-vis"><svg viewBox="0 0 120 72" role="img" aria-label="Two tokens mapped to dense vectors">
               <rect class="tv-chip c3 f" x="4" y="10" width="36" height="17" rx="4"/><rect class="tv-chip c3 f" x="4" y="45" width="36" height="17" rx="4"/>
               <text class="tv-t" x="22" y="21.5">bank</text><text class="tv-t" x="22" y="56.5">river</text>
@@ -244,7 +254,7 @@
             <td class="tp-desc">Text as dense vectors: tokens and embeddings, self-attention with queries, keys and values, and the Transformer.</td>
           </tr>
           <tr>
-            <td class="tp-topic"><span class="lab-num">10</span><a href="lab10-sentence-embeddings.html">Sentence Embeddings and Semantic Search</a></td>
+            <td class="tp-topic"><span class="lab-num">11</span><a href="lab11-sentence-embeddings.html">Sentence Embeddings and Semantic Search</a></td>
             <td class="tp-vis"><svg viewBox="0 0 120 72" role="img" aria-label="Several token vectors pooled into one text vector">
               <g class="tv-att"><rect class="a3" x="6" y="5" width="10" height="52"/><rect class="a1" x="20" y="5" width="10" height="52"/><rect class="a4" x="34" y="5" width="10" height="52"/><rect class="a2" x="48" y="5" width="10" height="52"/></g>
               <path class="tv-arrow" d="M63 31h16M75 27l4 4-4 4"/>
@@ -254,7 +264,7 @@
             <td class="tp-desc">From token vectors to one text vector: encoders vs decoders, pooling into sentence embeddings, semantic search and bi-encoders.</td>
           </tr>
           <tr>
-            <td class="tp-topic"><span class="lab-num">11</span><a href="lab11-ann-faiss.html">Dense Retrieval and Vector Databases</a></td>
+            <td class="tp-topic"><span class="lab-num">12</span><a href="lab12-ann-faiss.html">Dense Retrieval and Vector Databases</a></td>
             <td class="tp-vis"><svg viewBox="0 0 120 72" role="img" aria-label="A query vector and its nearest neighbours">
               <circle class="tv-ring" cx="60" cy="36" r="22"/>
               <g class="tv-pt i"><circle cx="48" cy="26" r="3.2"/><circle cx="70" cy="46" r="3.2"/><circle cx="66" cy="22" r="3.2"/></g>
@@ -264,7 +274,7 @@
             <td class="tp-desc">Search by meaning: bi-encoders, similarity functions, approximate nearest neighbours (IVF, HNSW), FAISS and vector databases.</td>
           </tr>
           <tr>
-            <td class="tp-topic"><span class="lab-num">12</span><a href="lab12-hybrid-reranking.html">Hybrid Retrieval and Reranking</a></td>
+            <td class="tp-topic"><span class="lab-num">13</span><a href="lab13-hybrid-reranking.html">Hybrid Retrieval and Reranking</a></td>
             <td class="tp-vis"><svg viewBox="0 0 120 72" role="img" aria-label="A lexical and a dense ranking fused into one list">
               <g class="tv-bar c1"><rect x="8" y="8" width="22" height="10" rx="2"/><rect x="8" y="22" width="22" height="10" rx="2"/><rect x="8" y="36" width="22" height="10" rx="2"/></g>
               <g class="tv-bar c3"><rect x="36" y="8" width="22" height="10" rx="2"/><rect x="36" y="22" width="22" height="10" rx="2"/><rect x="36" y="36" width="22" height="10" rx="2"/></g>
@@ -277,7 +287,7 @@
             <td class="tp-desc">Combining lexical and dense search: score and rank fusion (RRF) and cross-encoder reranking.</td>
           </tr>
           <tr>
-            <td class="tp-topic"><span class="lab-num">13</span><a href="lab13-rag.html">Retrieval-Augmented Generation</a></td>
+            <td class="tp-topic"><span class="lab-num">14</span><a href="lab14-rag.html">Retrieval-Augmented Generation</a></td>
             <td class="tp-vis"><svg viewBox="0 0 120 72" role="img" aria-label="Retrieved chunks passed to a language model that writes an answer">
               <rect class="tv-resp" x="6" y="5" width="26" height="18" rx="3"/><rect class="tv-resp" x="6" y="27" width="26" height="18" rx="3"/><rect class="tv-resp" x="6" y="49" width="26" height="18" rx="3"/>
               <path class="tv-lines" d="M11 11h16M11 17h11M11 33h16M11 39h11M11 55h16M11 61h11"/>
@@ -289,7 +299,7 @@
             <td class="tp-desc">Grounding an LLM in retrieved documents: chunking, top-k context, grounded prompts and citations, prompt injection.</td>
           </tr>
           <tr>
-            <td class="tp-topic"><span class="lab-num">14</span><a href="lab14-rag-evaluation.html">Evaluating RAG Systems</a></td>
+            <td class="tp-topic"><span class="lab-num">15</span><a href="lab15-rag-evaluation.html">Evaluating RAG Systems</a></td>
             <td class="tp-vis"><svg viewBox="0 0 120 72" role="img" aria-label="An answer scored on evidence recall, faithfulness and citations">
               <rect class="tv-resp win" x="6" y="8" width="44" height="56" rx="6"/><path class="tv-lines" d="M13 20h30M13 28h26M13 36h30M13 44h18"/><path class="tv-check" d="M18 55l5 4 9-9"/>
               <text class="tv-t soft" x="63" y="18.5">R</text><text class="tv-t soft" x="63" y="38.5">F</text><text class="tv-t soft" x="63" y="58.5">C</text>

@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lab 09 — Introduction to Machine Learning | Class Notes</title>
+<meta name="description" content="Interactive notes on the basics of machine learning for information retrieval: models and training, training and test sets, supervised, unsupervised and reinforcement learning, features and scaling, bias, variance, overfitting, hyperparameters, cross-validation, batches and epochs, and when to use linear and logistic regression, KNN, Naive Bayes and K-means.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../style.css">
+<script src="../theme.js"></script>
+</head>
+<body>
+
+<header class="site-nav">
+  <button class="side-toggle" type="button" aria-controls="lab-menu" aria-expanded="false" aria-label="Labs menu"><span></span></button>
+  <a class="brand" href="../index.html"><span class="dot"></span> Class Notes</a>
+  <nav><a href="../index.html">Home</a></nav>
+  <button class="theme-toggle" type="button" aria-label="Switch colour theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+
+<div class="lab-layout">
+  <aside class="lab-menu" id="lab-menu" aria-label="Contents">
+    <div class="lm-tabs" role="tablist" aria-label="Menus">
+      <button class="lm-tab" type="button" role="tab" id="lm-t-notes" aria-controls="lm-notes" aria-selected="true">Class notes</button>
+      <button class="lm-tab" type="button" role="tab" id="lm-t-quiz" aria-controls="lm-quiz" aria-selected="false">Quizzes</button>
+    </div>
+    <div class="lm-panel" id="lm-notes" role="tabpanel" aria-labelledby="lm-t-notes">
+    <ol>
+      <li><a href="lab00-introduction.html"><span class="lm-n">00</span>Introduction</a></li>
+      <li><a href="lab01-inverted-index.html"><span class="lm-n">01</span>Inverted Index and Boolean Queries</a></li>
+      <li><a href="lab02-text-preprocessing.html"><span class="lm-n">02</span>Text Preprocessing</a></li>
+      <li><a href="lab03-spelling-correction.html"><span class="lm-n">03</span>Spelling Correction</a></li>
+      <li><a href="lab04-ranked-retrieval.html"><span class="lm-n">04</span>Ranked Retrieval: TF-IDF and BM25</a></li>
+      <li><a href="lab05-evaluation.html"><span class="lm-n">05</span>Evaluating IR Systems</a></li>
+      <li><a href="lab06-crawling-pagerank.html"><span class="lm-n">06</span>Web Crawling and Scraping</a></li>
+      <li><a href="lab061-working-example.html"><span class="lm-n">06.1</span>Working Example</a></li>
+      <li><a href="lab07-query-expansion.html"><span class="lm-n">07</span>Query Expansion and Relevance Feedback</a></li>
+      <li><a href="lab08-language-models.html"><span class="lm-n">08</span>Language Modeling</a></li>
+      <li><a href="lab09-machine-learning.html" aria-current="page"><span class="lm-n">09</span>Introduction to Machine Learning</a></li>
+      <li><a href="lab10-dense-retrieval.html"><span class="lm-n">10</span>Neural Text Representations</a></li>
+      <li><a href="lab11-sentence-embeddings.html"><span class="lm-n">11</span>Sentence Embeddings and Semantic Search</a></li>
+      <li><a href="lab12-ann-faiss.html"><span class="lm-n">12</span>Dense Retrieval and Vector Databases</a></li>
+      <li><a href="lab13-hybrid-reranking.html"><span class="lm-n">13</span>Hybrid Retrieval and Reranking</a></li>
+      <li><a href="lab14-rag.html"><span class="lm-n">14</span>Retrieval-Augmented Generation</a></li>
+      <li><a href="lab15-rag-evaluation.html"><span class="lm-n">15</span>Evaluating RAG Systems</a></li>
+    </ol>
+    </div>
+    <div class="lm-panel" id="lm-quiz" role="tabpanel" aria-labelledby="lm-t-quiz" hidden>
+    <ol>
+      <li><a href="lab01-quiz.html"><span class="lm-n">01</span>Inverted Index and Boolean Queries</a></li>
+      <li><a href="lab05-quiz.html"><span class="lm-n">05</span>Evaluating IR Systems</a></li>
+    </ol>
+    <p class="lm-note">A quiz follows each lab; more are on the way.</p>
+    </div>
+  </aside>
+  <script>(function(){var b=document.body,t=document.querySelector(".side-toggle"),m=document.getElementById("lab-menu"),c=m.querySelector("[aria-current]");if(c&&m.scrollHeight>m.clientHeight)m.scrollTop=c.offsetTop-m.clientHeight/2;var ts=m.querySelectorAll(".lm-tab");ts.forEach(function(x){x.addEventListener("click",function(){ts.forEach(function(y){var o=y===x;y.setAttribute("aria-selected",o);document.getElementById(y.getAttribute("aria-controls")).hidden=!o})})});function s(o){b.classList.toggle("menu-open",o);t.setAttribute("aria-expanded",o)}t.addEventListener("click",function(e){e.stopPropagation();s(!b.classList.contains("menu-open"))});document.addEventListener("click",function(e){if(b.classList.contains("menu-open")&&!m.contains(e.target))s(false)});document.addEventListener("keydown",function(e){if(e.key==="Escape")s(false)})})();</script>
+<main class="lab-main wide-text">
+
+<section class="hero ml-hero">
+  <svg id="ml-hero-bg" class="ml-hero-bg" viewBox="0 0 1200 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+  <div class="wrap">
+    <p class="eyebrow">Lab 09</p>
+    <h1>Introduction to Machine Learning</h1>
+    <div class="badges">
+      <span class="badge dfs">Models and data</span>
+      <span class="badge bfs">Supervised and unsupervised</span>
+      <span class="badge ucs">Bias and variance</span>
+      <span class="badge ids">Classic algorithms</span>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+
+  <!-- work-in-progress notice: remove from a lab once it is finished -->
+  <div class="wip-note" role="note"><span class="wip-tag">Work in progress</span> These notes are still being written and reviewed: content may change, and some parts may still contain mistakes.</div>
+
+  <section class="block" id="overview">
+    <h2 class="section-title">Overview of the lab</h2>
+    <p class="section-lede">From the next lab on, search is done by models that are <b>trained</b>: embeddings, Transformers, rerankers. This lab introduces the vocabulary of machine learning they build on, and a first look at the classic algorithms, with an idea of when each one is used.</p>
+    <ol class="concept-list">
+      <li><a href="#basics">Models, training and test data</a></li>
+      <li><a href="#paradigms">Supervised, unsupervised and reinforcement learning</a></li>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#fit">Model complexity, bias and variance</a></li>
+      <li><a href="#training">Training in practice</a></li>
+      <li><a href="#algorithms">Classic algorithms and when to use them</a></li>
+    </ol>
+  </section>
+
+  <!-- ===== PART I ===== -->
+  <section class="block algo-section dfs" id="basics">
+    <span class="badge dfs" style="margin-bottom:0.6rem; display:inline-block;">Part I</span>
+    <h2 class="section-title">Models, training and test data</h2>
+    <ul class="concept-list">
+      <li><b>Machine Learning (ML)</b>: A branch of AI that enables computers to learn from data and improve performance over time without explicit programming. It identifies patterns to make predictions or decisions on new, unseen information (e.g., a spam filter).</li>
+      <li><b>Data</b>: Information collected, analyzed, and used to make decisions. In ML, this can be numbers, text, images (pixel intensities), or any form of input.</li>
+      <li><b>Model</b>: the mathematical representation of the problem.</li>
+    </ul>
+    <h4 style="margin:1.4rem 0 0.4rem;">Example: cat or dog?</h4>
+    <p class="section-lede">The task: given a photo, decide whether it shows a <b>cat</b> or a <b>dog</b>.</p>
+    <div class="cd-flow">
+      <div class="cd-col"><span class="pa-t">Training data: labelled photos</span><div class="cd-grid"><figure class="cd-img"><img src="../assets/ml/cat-snow.jpg" alt="A tabby cat walking on snow" loading="lazy" width="330" height="248"><figcaption class="cd-lab cat">cat</figcaption></figure><figure class="cd-img"><img src="../assets/ml/dog-labrador.jpg" alt="A yellow Labrador standing on grass" loading="lazy" width="330" height="248"><figcaption class="cd-lab dog">dog</figcaption></figure><figure class="cd-img"><img src="../assets/ml/cat-tabby.jpg" alt="An orange and white cat sitting on leaves" loading="lazy" width="330" height="248"><figcaption class="cd-lab cat">cat</figcaption></figure><figure class="cd-img"><img src="../assets/ml/dog-husky.jpg" alt="A Siberian husky standing on a path" loading="lazy" width="330" height="248"><figcaption class="cd-lab dog">dog</figcaption></figure></div></div>
+      <div class="cd-arrow" aria-hidden="true">→</div>
+      <div class="cd-model"><span class="pa-t">Model</span><p class="cd-f">\(f(\text{photo}) \to\) cat or dog</p><p>learned from the labelled photos</p></div>
+      <div class="cd-arrow" aria-hidden="true">→</div>
+      <div class="cd-col"><span class="pa-t">New photos: prediction</span><div class="cd-grid one"><figure class="cd-img new"><img src="../assets/ml/cat-new.jpg" alt="A tabby cat sitting in front of a fence" loading="lazy" width="330" height="248"><figcaption class="cd-lab cat">cat</figcaption></figure><figure class="cd-img new"><img src="../assets/ml/dog-puppy.jpg" alt="A golden retriever puppy lying on grass" loading="lazy" width="330" height="248"><figcaption class="cd-lab dog">dog</figcaption></figure></div></div>
+    </div>
+    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">Training and test sets</h3>
+    <ul class="concept-list">
+      <li><b>Training set</b>: the examples the model learns from.</li>
+      <li><b>Test data (test set)</b>: A completely separate collection of data used only to evaluate how well the trained model performs on examples it hasn't seen.</li>
+    </ul>
+    <div class="sp-bar" role="img" aria-label="1,000 labelled examples split into 800 for training and 200 for testing">
+      <span class="sp-seg train" style="flex:80">training set · 800</span><span class="sp-seg test" style="flex:20">test · 200</span>
+    </div>
+  </section>
+
+  <!-- ===== PART II ===== -->
+  <section class="block algo-section bfs" id="paradigms">
+    <span class="badge bfs" style="margin-bottom:0.6rem; display:inline-block;">Part II</span>
+    <h2 class="section-title">Supervised, unsupervised and reinforcement learning</h2>
+    <div class="mt-tree" role="img" aria-label="Machine learning splits into supervised learning (task driven, labelled data), unsupervised learning (data driven, unlabelled data) and reinforcement learning (learns from mistakes, rewards and penalties)">
+      <div class="mt-root">Machine learning</div>
+      <svg class="mt-lines" viewBox="0 0 600 40" preserveAspectRatio="none" aria-hidden="true"><path d="M300 0V14M100 14H500M100 14V40M300 14V40M500 14V40"/></svg>
+      <div class="mt-kids"><div class="mt-card sup"><span class="mt-drive">Task driven</span><b>Supervised learning</b><span class="mt-sub">(labelled data)</span></div><div class="mt-card uns"><span class="mt-drive">Data driven</span><b>Unsupervised learning</b><span class="mt-sub">(unlabelled data)</span></div><div class="mt-card rl"><span class="mt-drive">Learns from mistakes</span><b>Reinforcement learning</b><span class="mt-sub">(rewards and penalties)</span></div></div>
+    </div>
+    <ul class="concept-list">
+      <li><b>Supervised learning</b>: Models learn from labeled examples, where the correct outcomes or targets are known and provided.</li>
+      <li><b>Unsupervised learning</b>: Models find patterns and structure in data without labeled examples or correct answers. It discovers natural groupings or relationships on its own (e.g., customer segmentation).</li>
+      <li><b>Reinforcement learning</b>: An agent learns through interaction and feedback (trial and error), receiving rewards for good decisions and penalties for poor ones.</li>
+    </ul>
+    <div class="su-pair" role="img" aria-label="Supervised: points come with labels and the model learns the boundary. Unsupervised: the same points without labels, the model finds groups.">
+      <figure class="su-card"><figcaption><b>Supervised</b>: every example has a label</figcaption><svg viewBox="0 0 210 160" aria-hidden="true"><circle class="su-pt a" cx="66" cy="67" r="6"/><circle class="su-pt a" cx="66" cy="56" r="6"/><circle class="su-pt a" cx="55" cy="57" r="6"/><circle class="su-pt a" cx="88" cy="66" r="6"/><circle class="su-pt a" cx="87" cy="63" r="6"/><circle class="su-pt a" cx="76" cy="63" r="6"/><circle class="su-pt a" cx="43" cy="72" r="6"/><circle class="su-pt a" cx="78" cy="67" r="6"/><circle class="su-pt a" cx="43" cy="36" r="6"/><circle class="su-pt b" cx="136" cy="98" r="6"/><circle class="su-pt b" cx="155" cy="104" r="6"/><circle class="su-pt b" cx="158" cy="96" r="6"/><circle class="su-pt b" cx="155" cy="111" r="6"/><circle class="su-pt b" cx="139" cy="129" r="6"/><circle class="su-pt b" cx="159" cy="122" r="6"/><circle class="su-pt b" cx="140" cy="95" r="6"/><circle class="su-pt b" cx="144" cy="104" r="6"/><circle class="su-pt b" cx="160" cy="108" r="6"/><path class="su-line" d="M70 150 L160 10"/><text class="su-t a" x="22" y="22">spam</text><text class="su-t b" x="200" y="150" text-anchor="end">not spam</text></svg></figure>
+      <figure class="su-card"><figcaption><b>Unsupervised</b>: no labels, find the groups</figcaption><svg viewBox="0 0 210 160" aria-hidden="true"><circle class="su-pt u" cx="66" cy="67" r="6"/><circle class="su-pt u" cx="66" cy="56" r="6"/><circle class="su-pt u" cx="55" cy="57" r="6"/><circle class="su-pt u" cx="88" cy="66" r="6"/><circle class="su-pt u" cx="87" cy="63" r="6"/><circle class="su-pt u" cx="76" cy="63" r="6"/><circle class="su-pt u" cx="43" cy="72" r="6"/><circle class="su-pt u" cx="78" cy="67" r="6"/><circle class="su-pt u" cx="43" cy="36" r="6"/><circle class="su-pt u" cx="136" cy="98" r="6"/><circle class="su-pt u" cx="155" cy="104" r="6"/><circle class="su-pt u" cx="158" cy="96" r="6"/><circle class="su-pt u" cx="155" cy="111" r="6"/><circle class="su-pt u" cx="139" cy="129" r="6"/><circle class="su-pt u" cx="159" cy="122" r="6"/><circle class="su-pt u" cx="140" cy="95" r="6"/><circle class="su-pt u" cx="144" cy="104" r="6"/><circle class="su-pt u" cx="160" cy="108" r="6"/><ellipse class="su-ring" cx="70" cy="60" rx="44" ry="40"/><ellipse class="su-ring" cx="150" cy="105" rx="44" ry="40"/><text class="su-t u" x="118" y="30">group 1?</text><text class="su-t u" x="98" y="152" text-anchor="end">group 2?</text></svg></figure>
+    </div>
+    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">Two kinds of supervised tasks</h3>
+    <div class="table-wrap" style="max-width:30rem;">
+      <table class="summary">
+        <thead><tr><th>Task</th><th>Output</th></tr></thead>
+        <tbody>
+          <tr data-s="dfs"><td><b>Classification</b></td><td>a <b>category</b> (class)</td></tr>
+          <tr data-s="bfs"><td><b>Regression</b></td><td>a <b>continuous (numerical) value</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===== PART III ===== -->
+  <section class="block algo-section ucs" id="features">
+    <span class="badge ucs" style="margin-bottom:0.6rem; display:inline-block;">Part III</span>
+    <h2 class="section-title">Features</h2>
+    <ul class="concept-list">
+      <li><b>Feature</b>: A specific piece of information or characteristic used as input for a model (e.g., square footage, number of bedrooms).</li>
+      <li><b>Target (dependent variable / label)</b>: The value the model is trying to predict based on the features (e.g., the house price or &quot;spam&quot; / &quot;not spam&quot;).</li>
+      <li><b>Feature engineering</b>: The process of creating new, more informative features from existing raw data to improve model performance (e.g., transforming a raw date into &quot;is holiday&quot;).</li>
+      <li><b>Feature scaling / normalization / standardization</b>: Transforming numeric features to a similar scale to prevent features with larger ranges from dominating the learning process.</li>
+      <li><b>Dimensionality</b>: The number of features in a dataset.</li>
+    </ul>
+  </section>
+
+  <!-- ===== PART IV ===== -->
+  <section class="block algo-section ids" id="fit">
+    <span class="badge ids" style="margin-bottom:0.6rem; display:inline-block;">Part IV</span>
+    <h2 class="section-title">Model complexity, bias and variance</h2>
+    <ul class="concept-list">
+      <li><b>Model complexity</b>: How sophisticated a model is in capturing patterns, determined by the number of its parameters (e.g., number of layers in a neural network).</li>
+      <li><b>Bias</b>: The inability of a machine learning method to accurately capture the true underlying relationship in the data.</li>
+      <li><b>Variance</b>: How much a model's predictions would change if it were trained on different subsets of the data. High variance indicates high sensitivity to the training data.</li>
+    </ul>
+    <h4 style="margin:1.4rem 0 0.4rem;">Bias–variance trade-off</h4>
+    <p class="section-lede" style="margin-bottom:1rem;"><i>The trade-off is that decreasing bias typically increases variance, and decreasing variance typically increases bias.</i></p>
+    <div class="scale-card">
+      <p><b>Bias</b> = incapability to capture the underlying relationship in the data.</p>
+      <div class="scale"><span class="end">capable<br><b>low bias</b></span><div class="scale-bar"><span>−1</span><span>0</span><span>1</span></div><span class="end">incapable<br><b>high bias</b></span></div>
+      <p style="margin-top:1rem;"><b>Variance</b> = sensitivity to different data; difference in model performance for different data sets.</p>
+      <div class="scale"><span class="end">consistent<br><b>low variance</b></span><div class="scale-bar"><span>−1</span><span>0</span><span>1</span></div><span class="end">very different<br><b>high variance</b></span></div>
+    </div>
+    <div class="definition-box" style="margin-top:1rem;">
+      <div class="dbox-label">🎯 The ideal algorithm</div>
+      <p>must have <b>low bias</b> and <b>low variance</b>. This is achieved by finding the sweet spot — a model complexity that is flexible enough to capture the true relationship but simple enough to produce consistent predictions across different datasets.</p>
+    </div>
+    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">Noise, overfitting and underfitting</h3>
+    <ul class="concept-list">
+      <li><b>Noise</b>: random variations or errors in data that don't represent true underlying patterns.<figure class="nz-fig"><div class="cd-img"><img src="../assets/ml/cat-tabby.jpg" alt="A photo of an orange and white cat with the label dog" loading="lazy" width="330" height="248"><figcaption class="cd-lab dog">dog</figcaption></div><figcaption class="nz-cap">A cat photo labelled <b>dog</b>: a labelling error in the training data is noise.</figcaption></figure></li>
+      <li><b>Overfitting</b>: occurs when a model learns the random noise and fluctuations in the training data instead of the true patterns, resulting in good training performance but poor generalization. The model has <b>high variance</b>.</li>
+      <li><b>Underfitting</b>: occurs when a model is too simple to capture the important patterns, resulting in poor performance on both training and test data. The model has <b>high bias</b>.</li>
+    </ul>
+  </section>
+
+  <!-- ===== PART V ===== -->
+  <section class="block algo-section dfs" id="training">
+    <span class="badge dfs" style="margin-bottom:0.6rem; display:inline-block;">Part V</span>
+    <h2 class="section-title">Training in practice</h2>
+    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">Parameters, hyperparameters and training</h3>
+    <ul class="concept-list">
+      <li><b>Parameter (weight / model parameter)</b>: A value that the model learns from the data during training (e.g., the slope and intercept in linear regression). Finding these is the goal of training.
+        <div class="pz-wrap"><svg class="pz-fig" viewBox="0 0 420 250" role="img" aria-label="A straight line y equals beta 1 times x plus beta 2 through data points">
+        <line class="pz-ax" x1="50" y1="220" x2="400" y2="220"/><line class="pz-ax" x1="50" y1="220" x2="50" y2="16"/>
+        <text class="pz-t soft" x="404" y="236" text-anchor="end">x</text><text class="pz-t soft" x="40" y="24" text-anchor="end">y</text>
+        <circle class="pz-pt" cx="80" cy="150" r="5"/><circle class="pz-pt" cx="110" cy="147" r="5"/><circle class="pz-pt" cx="140" cy="130" r="5"/><circle class="pz-pt" cx="170" cy="125" r="5"/><circle class="pz-pt" cx="200" cy="114" r="5"/><circle class="pz-pt" cx="230" cy="84" r="5"/><circle class="pz-pt" cx="260" cy="70" r="5"/><circle class="pz-pt" cx="290" cy="85" r="5"/><circle class="pz-pt" cx="320" cy="54" r="5"/><circle class="pz-pt" cx="350" cy="41" r="5"/>
+        <line class="pz-line" x1="50" y1="170" x2="390" y2="34"/>
+        <text class="pz-t eq" x="300" y="30" text-anchor="middle">y = β₁x + β₂</text>
+      </svg></div>
+      </li>
+      <li><b>Hyperparameter</b>: A configuration setting set before training begins to control the learning process (e.g., learning rate, batch size, number of epochs).</li>
+      <li><b>Model fitting / training / learning</b>: The process of adjusting a model&#x27;s internal parameters to find the best match between its predictions and the actual data.</li>
+      <li><b>Cost function (loss / objective function)</b>: A measure of how wrong a model's predictions are compared to the true values. The goal of training is to minimize this function.</li>
+    </ul>
+    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">Validation set and cross-validation</h3>
+    <ul class="concept-list">
+      <li><b>Validation</b>: Evaluating a model&#x27;s performance on a held-out portion of the training data (the validation set) during the development process.</li>
+      <li><b>Cross validation</b>: Extends validation by repeatedly training and validating the model on different, multiple splits of the data for a more robust performance estimate.</li>
+    </ul>
+    <div class="sp-bar" role="img" aria-label="1,000 examples split into 700 for training, 150 for validation and 150 for testing">
+      <span class="sp-seg train" style="flex:70">training · 700</span><span class="sp-seg val" style="flex:15">validation · 150</span><span class="sp-seg test" style="flex:15">test · 150</span>
+    </div>
+    <div class="cv-grid" role="img" aria-label="5-fold cross-validation: in each of 5 rounds a different fifth of the training data is used for validation">
+      <span class="cv-k"></span><span class="cv-h">fold 1</span><span class="cv-h">fold 2</span><span class="cv-h">fold 3</span><span class="cv-h">fold 4</span><span class="cv-h">fold 5</span>
+      <span class="cv-k">round 1</span><span class="cv-c val"></span><span class="cv-c train"></span><span class="cv-c train"></span><span class="cv-c train"></span><span class="cv-c train"></span>
+      <span class="cv-k">round 2</span><span class="cv-c train"></span><span class="cv-c val"></span><span class="cv-c train"></span><span class="cv-c train"></span><span class="cv-c train"></span>
+      <span class="cv-k">round 3</span><span class="cv-c train"></span><span class="cv-c train"></span><span class="cv-c val"></span><span class="cv-c train"></span><span class="cv-c train"></span>
+      <span class="cv-k">round 4</span><span class="cv-c train"></span><span class="cv-c train"></span><span class="cv-c train"></span><span class="cv-c val"></span><span class="cv-c train"></span>
+      <span class="cv-k">round 5</span><span class="cv-c train"></span><span class="cv-c train"></span><span class="cv-c train"></span><span class="cv-c train"></span><span class="cv-c val"></span>
+    </div>
+    <p class="cv-key"><span class="cv-c train"></span> training <span class="cv-c val"></span> validation</p>
+    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">Batch, iteration and epoch</h3>
+    <ul class="concept-list">
+      <li><b>Batch</b>: A subset of training data processed together in a single step of training. The batch size is an important hyperparameter.</li>
+      <li><b>Iteration</b>: A single pass through one batch of data, leading to an update of the model&#x27;s parameters.</li>
+      <li><b>Epoch</b>: A complete pass through the entire training data set.</li>
+    </ul>
+  </section>
+
+  <!-- ===== PART VI ===== -->
+  <section class="block algo-section bfs" id="algorithms">
+    <span class="badge bfs" style="margin-bottom:0.6rem; display:inline-block;">Part VI</span>
+    <h2 class="section-title">Classic algorithms and when to use them</h2>
+
+    <div class="algo-card" id="linreg">
+      <h3>Linear regression <span class="task-tag reg">regression</span></h3>
+      <p><b>Goal:</b> determine a linear relationship between input and output variables. Predicts numerical values.</p>
+      <p><b>Mechanics:</b> fits a straight line to the data by minimizing the sum of the squared distances between the data points and the regression line, thus minimizing prediction errors.</p>
+      <div class="sim-panel"><svg class="ga-fig" viewBox="0 0 780 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Simple linear regression: the line minimises the sum of squared vertical distances from the points"><defs><marker id="lr-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#4d7ea8"></path></marker></defs><line x1="100" y1="330" x2="100" y2="160" stroke="#4d7ea8" stroke-width="2" marker-end="url(#lr-ar)"></line><line x1="90" y1="325" x2="410" y2="325" stroke="#4d7ea8" stroke-width="2" marker-end="url(#lr-ar)"></line><text x="80" y="115" font-size="19" style="fill:var(--ink)">Simple Linear Regression:</text><text x="80" y="150" font-size="17" style="fill:var(--ink-soft)">Salary ($)</text><text x="300" y="352" font-size="17" text-anchor="middle" style="fill:var(--ink-soft)">Experience</text><line x1="100" y1="285.0" x2="420" y2="189.0" stroke-width="2.5" style="stroke:var(--ink)"></line><line x1="147" y1="294" x2="147" y2="270.9" stroke="#4caf50" stroke-width="2" stroke-dasharray="2 3"></line><path d="M141,294 h12 M147,288 v12" stroke="#b8394f" stroke-width="4"></path><line x1="184" y1="236" x2="184" y2="259.8" stroke="#4caf50" stroke-width="2" stroke-dasharray="2 3"></line><path d="M178,236 h12 M184,230 v12" stroke="#b8394f" stroke-width="4"></path><line x1="215" y1="278" x2="215" y2="250.5" stroke="#4caf50" stroke-width="2" stroke-dasharray="2 3"></line><path d="M209,278 h12 M215,272 v12" stroke="#b8394f" stroke-width="4"></path><line x1="246" y1="210" x2="246" y2="241.2" stroke="#4caf50" stroke-width="2" stroke-dasharray="2 3"></line><path d="M240,210 h12 M246,204 v12" stroke="#b8394f" stroke-width="4"></path><line x1="259" y1="269" x2="259" y2="237.3" stroke="#4caf50" stroke-width="2" stroke-dasharray="2 3"></line><path d="M253,269 h12 M259,263 v12" stroke="#b8394f" stroke-width="4"></path><line x1="290" y1="236" x2="290" y2="228.0" stroke="#4caf50" stroke-width="2" stroke-dasharray="2 3"></line><path d="M284,236 h12 M290,230 v12" stroke="#b8394f" stroke-width="4"></path><line x1="314" y1="174" x2="314" y2="220.8" stroke="#4caf50" stroke-width="2" stroke-dasharray="2 3"></line><path d="M308,174 h12 M314,168 v12" stroke="#b8394f" stroke-width="4"></path><line x1="365" y1="180" x2="365" y2="205.5" stroke="#4caf50" stroke-width="2" stroke-dasharray="2 3"></line><path d="M359,180 h12 M365,174 v12" stroke="#b8394f" stroke-width="4"></path><line x1="371" y1="230" x2="371" y2="203.7" stroke="#4caf50" stroke-width="2" stroke-dasharray="2 3"></line><path d="M365,230 h12 M371,224 v12" stroke="#b8394f" stroke-width="4"></path><line x1="408" y1="229" x2="408" y2="192.6" stroke="#4caf50" stroke-width="2" stroke-dasharray="2 3"></line><path d="M402,229 h12 M408,223 v12" stroke="#b8394f" stroke-width="4"></path><rect x="298" y="155" width="34" height="75" fill="none" stroke="#4d7ea8" stroke-width="1.5"></rect><line x1="332" y1="155" x2="508" y2="70" stroke="#4d7ea8" stroke-width="1.2"></line><line x1="332" y1="230" x2="508" y2="200" stroke="#4d7ea8" stroke-width="1.2"></line><rect x="508" y="70" width="104" height="130" stroke="#4d7ea8" stroke-width="1.5" style="fill:var(--surface)"></rect><path d="M537,92 h18 M546,83 v18" stroke="#b8394f" stroke-width="6"></path><text x="570" y="99" font-size="17" style="fill:var(--ink)">yᵢ</text><line x1="546" y1="104" x2="546" y2="176" stroke="#4caf50" stroke-width="2.5" stroke-dasharray="2 3"></line><line x1="520" y1="186" x2="575" y2="170" stroke-width="2" style="stroke:var(--ink)"></line><path d="M537,179 h18 M546,170 v18" stroke="#4caf50" stroke-width="6"></path><text x="582" y="178" font-size="17" style="fill:var(--ink)">ŷᵢ</text><text x="460" y="285" font-size="24" style="fill:var(--ink)">SUM (y − ŷ)² → min</text></svg></div>
+      <p class="section-lede" style="margin:1.2rem 0 0.8rem;">Try it: move the line with the sliders and watch the sum of squared errors, then let least squares find the minimum.</p>
+      <div class="playground">
+        <div class="pg-controls">
+          <div class="beam-control show" style="margin:0;"><label>Slope</label><input type="range" id="lr-w" min="-5" max="15" value="0" step="0.01"><span class="val" id="lr-w-val">0.00</span></div>
+          <div class="beam-control show" style="margin:0;"><label>Intercept</label><input type="range" id="lr-b" min="0" max="90" value="55" step="0.1"><span class="val" id="lr-b-val">55</span></div>
+          <div class="play-btns"><button class="toggle-btn" id="lr-fit">Least-squares fit</button></div>
+        </div>
+        <div class="pg-grid">
+          <svg id="lr-plot" class="ml-plot" viewBox="0 0 520 320" aria-label="Linear regression playground"></svg>
+          <div>
+            <div class="sa-readout" style="margin-top:0;">
+              <div class="stat"><div class="n" id="lr-sse">–</div><div class="l">SUM (y − ŷ)²</div></div>
+            </div>
+            <p id="lr-eq" class="bv-verdict"></p>
+            <p style="font-size:0.85rem; color:var(--ink-soft); margin:0;">Salary (thousands) vs. years of experience, made-up data. Each green dashed line is one residual y − ŷ.</p>
+          </div>
+        </div>
+      </div>
+      <ul class="concept-list when-list">
+        <li><b>Use it when</b> the target is a number and depends roughly linearly on the features. It is a fast first baseline, and its weights are easy to read: each says how much a feature pushes the prediction up or down.</li>
+        <li><b>Avoid it when</b> the relationship is strongly curved or involves interactions between features: a line underfits.</li>
+      </ul>
+    </div>
+
+    <div class="algo-card" id="logreg">
+      <h3>Logistic regression <span class="task-tag cls">classification</span></h3>
+      <p><b>Goal:</b> the most basic classification algorithm. Logistic regression is fundamentally a <b>classification</b> algorithm, even though it's called "regression". Its goal is to predict the probability of an event belonging to a particular class (e.g., probability of "yes" or "no", "1" or "0").</p>
+      <p><b>Mechanics:</b> fits a sigmoid function (S-curve) to the data, which conveniently outputs the probability of a data point belonging to a certain class (e.g., the likelihood of an email being spam).</p>
+      <div class="math-block">\[ S(z) = \frac{1}{1 + e^{-z}} \]</div>
+      <div class="sim-panel"><svg class="ga-fig" viewBox="0 0 700 390" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logistic regression: an S-curve maps x to a probability between 0 and 1; a predicted value of 0.8 is marked"><defs><marker id="lg-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ink)"></path></marker></defs><line x1="150" y1="330" x2="150" y2="60" stroke-width="2.5" style="stroke:var(--ink)"></line><circle cx="150" cy="58" r="5" style="fill:var(--ink)"></circle><line x1="150" y1="330" x2="600" y2="330" stroke-width="2.5" style="stroke:var(--ink)"></line><circle cx="602" cy="330" r="5" style="fill:var(--ink)"></circle><line x1="150" y1="110" x2="560" y2="110" stroke-width="1.5" stroke-dasharray="4 4" style="stroke:var(--ink-soft)"></line><text x="142" y="115" text-anchor="end" font-size="15" style="fill:var(--red-ink)">y=1</text><text x="142" y="334" text-anchor="end" font-size="15" style="fill:var(--red-ink)">y=0</text><text x="110" y="215.0" font-size="15" text-anchor="middle" style="fill:var(--ink-soft)" transform="rotate(-90 110 215.0)">Dependent Variable Y</text><text x="375" y="375" font-size="15" text-anchor="middle" style="fill:var(--ink-soft)">Independent Variable X</text><circle cx="190" cy="330" r="5" fill="#4caf50"></circle><circle cx="212" cy="330" r="5" fill="#4caf50"></circle><circle cx="234" cy="330" r="5" fill="#4caf50"></circle><circle cx="256" cy="330" r="5" fill="#4caf50"></circle><circle cx="278" cy="330" r="5" fill="#4caf50"></circle><circle cx="300" cy="330" r="5" fill="#4caf50"></circle><circle cx="322" cy="330" r="5" fill="#4caf50"></circle><circle cx="344" cy="330" r="5" fill="#4caf50"></circle><circle cx="366" cy="330" r="5" fill="#4caf50"></circle><circle cx="388" cy="330" r="5" fill="#4caf50"></circle><circle cx="375" cy="110" r="5" fill="#4caf50"></circle><circle cx="397" cy="110" r="5" fill="#4caf50"></circle><circle cx="419" cy="110" r="5" fill="#4caf50"></circle><circle cx="441" cy="110" r="5" fill="#4caf50"></circle><circle cx="463" cy="110" r="5" fill="#4caf50"></circle><circle cx="485" cy="110" r="5" fill="#4caf50"></circle><circle cx="507" cy="110" r="5" fill="#4caf50"></circle><circle cx="529" cy="110" r="5" fill="#4caf50"></circle><circle cx="551" cy="110" r="5" fill="#4caf50"></circle><path d="M150.0,320.0 L154.1,320.0 L158.2,320.0 L162.3,320.0 L166.4,320.0 L170.5,320.0 L174.6,320.0 L178.7,320.0 L182.8,320.0 L186.9,320.0 L191.0,320.0 L195.1,320.0 L199.2,320.0 L203.3,320.0 L207.4,320.0 L211.5,320.0 L215.6,320.0 L219.7,320.0 L223.8,320.0 L227.9,319.9 L232.0,319.9 L236.1,319.9 L240.2,319.9 L244.3,319.9 L248.4,319.8 L252.5,319.8 L256.6,319.8 L260.7,319.7 L264.8,319.7 L268.9,319.6 L273.0,319.5 L277.1,319.4 L281.2,319.2 L285.3,319.1 L289.4,318.8 L293.5,318.6 L297.6,318.3 L301.7,317.9 L305.8,317.5 L309.9,316.9 L314.0,316.2 L318.1,315.4 L322.2,314.4 L326.3,313.2 L330.4,311.8 L334.5,310.0 L338.6,308.0 L342.7,305.5 L346.8,302.5 L350.9,299.1 L355.0,295.0 L359.1,290.2 L363.2,284.7 L367.3,278.5 L371.4,271.4 L375.5,263.5 L379.6,254.9 L383.7,245.6 L387.8,235.7 L391.9,225.5 L396.0,215.0 L400.1,204.5 L404.2,194.3 L408.3,184.4 L412.4,175.1 L416.5,166.5 L420.6,158.6 L424.7,151.5 L428.8,145.3 L432.9,139.8 L437.0,135.0 L441.1,130.9 L445.2,127.5 L449.3,124.5 L453.4,122.0 L457.5,120.0 L461.6,118.2 L465.7,116.8 L469.8,115.6 L473.9,114.6 L478.0,113.8 L482.1,113.1 L486.2,112.5 L490.3,112.1 L494.4,111.7 L498.5,111.4 L502.6,111.2 L506.7,110.9 L510.8,110.8 L514.9,110.6 L519.0,110.5 L523.1,110.4 L527.2,110.3 L531.3,110.3 L535.4,110.2 L539.5,110.2 L543.6,110.2 L547.7,110.1 L551.8,110.1 L555.9,110.1 L560.0,110.1" fill="none" stroke="#b8394f" stroke-width="3"></path><line x1="150" y1="152.0" x2="424.4" y2="152.0" stroke-width="2" style="stroke:var(--ink)"></line><line x1="424.4" y1="152.0" x2="424.4" y2="110" stroke-width="2" style="stroke:var(--ink)"></line><circle cx="424.4" cy="110" r="8" fill="#d9546e"></circle><text x="40" y="158.0" font-size="18" font-weight="800" style="fill:var(--ink)">Y=0.8</text><line x1="100" y1="154.0" x2="144" y2="152.0" stroke-width="3" marker-end="url(#lg-ar)" style="stroke:var(--ink)"></line><text x="300" y="215" font-size="16" style="fill:var(--red-ink)">S-Curve</text><text x="480" y="210" font-size="15" style="fill:var(--red-ink)">Predicted Y lies</text><text x="480" y="230" font-size="15" style="fill:var(--red-ink)">within 0 and 1 range</text></svg></div>
+    </div>
+
+    <div class="algo-card" id="knn">
+      <h3>K-nearest neighbours (KNN) <span class="task-tag cls">classification</span><span class="task-tag reg">regression</span></h3>
+      <p><b>Goal:</b> used for both regression and classification. It is <b>non-parametric</b> (no equation or parameters are explicitly fitted).</p>
+      <p><b>Mechanics:</b> for a new data point, the target is predicted to be the average (regression) or the majority class (classification) of its K closest neighbors in the training data.</p>
+      <p class="caption-note"><b>Note:</b> the value of K is a hyperparameter and must be tuned (e.g., by using cross-validation) to avoid overfitting or underfitting.</p>
+      <div class="playground">
+        <div class="pg-controls">
+          <div class="beam-control show" style="margin:0;"><label>K</label><input type="range" id="knn-k" min="1" max="15" value="4" step="1"><span class="val" id="knn-k-val">4</span></div>
+          <div class="strategy-pick">
+            <button class="strat-btn knn-preset" data-k="4">K = 4</button>
+            <button class="strat-btn knn-preset" data-k="9">K = 9</button>
+          </div>
+        </div>
+        <p style="font-size:0.88rem; margin:0 0 0.6rem; color:var(--ink-soft);">Click anywhere on the plot to move the new (green) point.</p>
+        <div class="pg-grid">
+          <svg id="knn-plot" class="ml-plot knn-plot" viewBox="0 0 800 470" aria-label="K-nearest neighbours classifier"></svg>
+          <div>
+            <div class="sa-readout" style="margin-top:0;">
+              <div class="stat"><div class="n" id="knn-red">–</div><div class="l">red neighbours</div></div>
+              <div class="stat"><div class="n" id="knn-blue">–</div><div class="l">blue neighbours</div></div>
+            </div>
+            <p id="knn-verdict" class="bv-verdict"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="algo-card" id="nb">
+      <h3>Naive Bayes <span class="task-tag cls">classification</span></h3>
+      <p><b>Goal:</b> a classification algorithm often used for text-based tasks like spam filtering.</p>
+      <h4 style="margin:1.4rem 0 0.4rem;">Example: medical diagnosis</h4>
+      <p class="section-lede">We want to tell from a patient's symptoms whether they have a disease.</p>
+      <ul class="concept-list">
+        <li><b>Classes</b>: \(C_1\) = has the disease, \(C_2\) = healthy.</li>
+        <li><b>Features</b>: \(x_1\) = fever, \(x_2\) = cough, \(x_3\) = fatigue. Each one is yes or no.</li>
+        <li><b>New patient</b>: \(\vec{x}\) = (fever = yes, cough = yes, fatigue = no).</li>
+      </ul>
+      <div class="md-fig" role="img" aria-label="A new patient with fever yes, cough yes and fatigue no. Naive Bayes compares two probabilities: has the disease, P of C1 given x, and healthy, P of C2 given x.">
+        <div class="md-patient">
+          <div class="md-head">
+            <svg class="md-icon" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="13" r="7"/><path d="M6 37c0-8 6-13 14-13s14 5 14 13"/></svg>
+            <div><b>New patient</b><span>\(\vec{x} = (x_1, x_2, x_3)\)</span></div>
+          </div>
+          <ul class="md-feats">
+            <li><span>\(x_1\) fever</span><span class="md-v yes">yes</span></li>
+            <li><span>\(x_2\) cough</span><span class="md-v yes">yes</span></li>
+            <li><span>\(x_3\) fatigue</span><span class="md-v no">no</span></li>
+          </ul>
+        </div>
+        <div class="md-arrow" aria-hidden="true">→</div>
+        <div class="md-classes">
+          <div class="md-class c1"><b>\(C_1\): has the disease</b><span>\(P(C_1 \mid \vec{x}) = \;?\)</span></div>
+          <div class="md-class c2"><b>\(C_2\): healthy</b><span>\(P(C_2 \mid \vec{x}) = \;?\)</span></div>
+        </div>
+      </div>
+      <p class="section-lede">For this patient we compare two probabilities:</p>
+      <ul class="concept-list" style="margin-bottom:1rem;">
+        <li>\(P(C_1 \mid \vec{x})\): how likely is it that the patient has the disease, given these symptoms?</li>
+        <li>\(P(C_2 \mid \vec{x})\): how likely is it that the patient is healthy, given these symptoms?</li>
+      </ul>
+      <p class="section-lede">We classify the patient into whichever class has the higher probability. <b>Goal:</b> for a new example with features \(\vec{x}\), find the class \(C_i\) that maximizes \(P(C_i \mid \vec{x})\).</p>
+      <div class="def-mac" role="note" aria-labelledby="def-cond-indep">
+        <div class="def-mac-bar"><span class="def-mac-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="def-mac-title">Definition</span></div>
+        <div class="def-mac-body">
+          <p class="def-mac-term" id="def-cond-indep">Conditional independence assumption</p>
+          <p><b>All features are conditionally independent given the class.</b> Mathematically, for a given class \(C_i\):</p>
+          <div class="math-block">\[ P(x_j \mid x_{j+1}, x_{j+2}, \dots, x_n, C_i) = P(x_j \mid C_i) \]</div>
+          <p><mark class="nb-hl">This means: <i>given we know the class, knowing one feature tells us nothing about another feature.</i></mark></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="algo-card" id="kmeans">
+      <h3>K-means <span class="task-tag clu">clustering</span></h3>
+      <p><b>Goal:</b> to find unknown clusters or underlying groupings in unlabeled data. This is conceptually different from classification, where the groups are already known. K-means is the most famous clustering algorithm. <b>K</b> is the hyperparameter representing the number of clusters to find.</p>
+      <p><b>Mechanics:</b> it iteratively selects random cluster centers, assigns every data point to the closest center, and then recalculates the center based on the newly assigned points, repeating until the centers stabilize.</p>
+      <div class="playground">
+        <div class="pg-controls">
+          <div class="beam-control show" style="margin:0;"><label>K</label><input type="range" id="km-k" min="2" max="6" value="3" step="1"><span class="val" id="km-k-val">3</span></div>
+          <div class="play-btns">
+            <button class="icon-btn" id="km-play" title="Run / pause">▶</button>
+            <button class="icon-btn" id="km-step" title="Next step">⏭</button>
+            <button class="icon-btn" id="km-reset" title="New random centres">↺</button>
+            <button class="toggle-btn" id="km-data">New data</button>
+          </div>
+        </div>
+        <div class="pg-grid">
+          <svg id="km-plot" class="ml-plot" viewBox="0 0 520 360" aria-label="K-means clustering"></svg>
+          <div>
+            <div class="sa-readout" style="margin-top:0;">
+              <div class="stat"><div class="n" id="km-iter">0</div><div class="l">iteration</div></div>
+              <div class="stat"><div class="n" id="km-phase">–</div><div class="l">next step</div></div>
+            </div>
+            <div class="frontier-box"><h5>Log</h5><div class="log-box" id="km-log"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="section-title" id="cheat" style="font-size:1.15rem; margin-top:1.8rem;">Which one when?</h3>
+    <div class="table-wrap">
+      <table class="summary">
+        <thead><tr><th>Algorithm</th><th>Task</th><th>Reach for it when</th><th>IR example</th></tr></thead>
+        <tbody>
+          <tr data-s="bfs"><td><b>Linear regression</b></td><td>regression</td><td>a quick, readable baseline for a number</td><td>predict clicks</td></tr>
+          <tr data-s="dfs"><td><b>Logistic regression</b></td><td>classification</td><td>a fast yes/no baseline with probabilities</td><td>relevant or not; learning to rank</td></tr>
+          <tr data-s="ids"><td><b>KNN</b></td><td>both</td><td>similarity is meaningful and the data is not huge</td><td>label a document by its neighbours</td></tr>
+          <tr data-s="ucs"><td><b>Naive Bayes</b></td><td>classification</td><td>text, many words, few labels, little time</td><td>spam filtering, topics</td></tr>
+          <tr data-s="bfs"><td><b>K-means</b></td><td>clustering</td><td>no labels, you want K groups</td><td>cluster results; IVF index</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="credits">Photos from Wikimedia Commons: <a href="https://commons.wikimedia.org/wiki/File:Felis_catus-cat_on_snow.jpg" target="_blank" rel="noopener">Von.grzanka</a> (CC BY-SA 3.0), <a href="https://commons.wikimedia.org/wiki/File:Orange_tabby_cat_sitting_on_fallen_leaves-Hisashi-01A.jpg" target="_blank" rel="noopener">Hisashi</a> (CC BY-SA 2.0), <a href="https://commons.wikimedia.org/wiki/File:Cat_November_2010-1a.jpg" target="_blank" rel="noopener">Alvesgaspar</a> (CC BY-SA 3.0), <a href="https://commons.wikimedia.org/wiki/File:YellowLabradorLooking_new.jpg" target="_blank" rel="noopener">Djmirko</a> (CC BY-SA 3.0), <a href="https://commons.wikimedia.org/wiki/File:Siberian-husky.jpg" target="_blank" rel="noopener">Utopialand</a> (CC BY-SA 4.0), <a href="https://commons.wikimedia.org/wiki/File:Golde33443.jpg" target="_blank" rel="noopener">Golden Trvs Gol twister</a> (CC BY-SA 3.0).</p>
+  <p class="credits">Figures and widgets adapted from the <a href="https://elitsay.github.io/AI_FMI_course/docs/labs/lab06-intro-ml.html" target="_blank" rel="noopener">AI course, Lab 06</a> (figures after <a href="https://www.youtube.com/watch?v=EuBBz3bI-aA&amp;list=PLblh5JKOoLUICTaGLRoHQDuF_7q2GfuJF&amp;index=6" target="_blank" rel="noopener">StatQuest</a>).</p>
+
+</div>
+
+<footer>Class notes by Elitsa Yotkova · Lab 09</footer>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="lab09.js?v=3"></script>
+</body>
+</html>

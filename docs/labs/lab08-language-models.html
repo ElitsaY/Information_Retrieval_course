@@ -38,12 +38,13 @@
       <li><a href="lab061-working-example.html"><span class="lm-n">06.1</span>Working Example</a></li>
       <li><a href="lab07-query-expansion.html"><span class="lm-n">07</span>Query Expansion and Relevance Feedback</a></li>
       <li><a href="lab08-language-models.html" aria-current="page"><span class="lm-n">08</span>Language Modeling</a></li>
-      <li><a href="lab09-dense-retrieval.html"><span class="lm-n">09</span>Neural Text Representations</a></li>
-      <li><a href="lab10-sentence-embeddings.html"><span class="lm-n">10</span>Sentence Embeddings and Semantic Search</a></li>
-      <li><a href="lab11-ann-faiss.html"><span class="lm-n">11</span>Dense Retrieval and Vector Databases</a></li>
-      <li><a href="lab12-hybrid-reranking.html"><span class="lm-n">12</span>Hybrid Retrieval and Reranking</a></li>
-      <li><a href="lab13-rag.html"><span class="lm-n">13</span>Retrieval-Augmented Generation</a></li>
-      <li><a href="lab14-rag-evaluation.html"><span class="lm-n">14</span>Evaluating RAG Systems</a></li>
+      <li><a href="lab09-machine-learning.html"><span class="lm-n">09</span>Introduction to Machine Learning</a></li>
+      <li><a href="lab10-dense-retrieval.html"><span class="lm-n">10</span>Neural Text Representations</a></li>
+      <li><a href="lab11-sentence-embeddings.html"><span class="lm-n">11</span>Sentence Embeddings and Semantic Search</a></li>
+      <li><a href="lab12-ann-faiss.html"><span class="lm-n">12</span>Dense Retrieval and Vector Databases</a></li>
+      <li><a href="lab13-hybrid-reranking.html"><span class="lm-n">13</span>Hybrid Retrieval and Reranking</a></li>
+      <li><a href="lab14-rag.html"><span class="lm-n">14</span>Retrieval-Augmented Generation</a></li>
+      <li><a href="lab15-rag-evaluation.html"><span class="lm-n">15</span>Evaluating RAG Systems</a></li>
     </ol>
     </div>
     <div class="lm-panel" id="lm-quiz" role="tabpanel" aria-labelledby="lm-t-quiz" hidden>
@@ -486,12 +487,89 @@
     <div class="math-block">\[ c^*(\text{perch}) = \frac{4 \, N_4}{N_3} = \frac{4 \cdot 0}{1} = 0 \]</div>
     <p class="section-lede">Clearly, assigning zero probability to frequently observed species is unreasonable. <b>The absence of evidence is not evidence of impossibility.</b></p>
 
-    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">Backoff and interpolation</h3>
-    <ul class="concept-list">
-      <li><b>Backoff</b>: use the trigram if you have good evidence for it, otherwise the bigram, otherwise the unigram.</li>
-      <li><b>Interpolation</b>: always mix all three, \(P(w_i \mid w_{i-2}, w_{i-1}) = \lambda_1 P(w_i \mid w_{i-2}, w_{i-1}) + \lambda_2 P(w_i \mid w_{i-1}) + \lambda_3 P(w_i)\), with \(\lambda_1 + \lambda_2 + \lambda_3 = 1\). Estimate the \(\lambda\)s on a development set.</li>
-      <li><b>Witten–Bell smoothing</b>: \(\lambda\) depends on the context. With \(u(h)\) = the number of <b>different</b> words seen after the history \(h\) and \(c(h)\) = its count: \(P_{WB}(w \mid h) = \lambda_h P_{ML}(w \mid h) + (1 - \lambda_h) P_{WB}(w \mid h')\), where \(h'\) is the shorter history and \(1 - \lambda_h = \frac{u(h)}{u(h) + c(h)}\). A history followed by many different words is more likely to be followed by a new one, so it backs off more.</li>
+    <h3 class="section-title" style="font-size:1.15rem; margin-top:1.8rem;">Backoff, interpolation and Witten–Bell smoothing</h3>
+    <p class="section-lede">Laplace and Good–Turing smooth the counts of one model. The methods below instead combine the trigram, bigram and unigram models: when a long context has little evidence, a shorter one can help.</p>
+    <h4 style="margin:1.6rem 0 0.4rem;">1. Backoff</h4>
+    <p class="section-lede">Imagine we want to predict the next word, and calculate the probability of <i>tea</i>:</p>
+    <p class="bo-ex"><span class="pa-tok tk-cx">I</span><span class="pa-tok tk-cx">drink</span><span class="pa-tok tk-blank">___</span></p>
+    <div class="bo-steps" role="img" aria-label="Backoff: trigram I drink tea, then bigram drink tea, then unigram tea">
+      <div class="bo-row"><div class="bo-lv"><b>Trigram</b><span>most specific information</span></div><div class="bo-tk"><span class="pa-tok tk-cx">I</span><span class="pa-tok tk-cx">drink</span><span class="pa-tok tk-tg">tea</span></div><p class="bo-q">How often does <i>tea</i> follow <i>I drink</i>?</p></div>
+      <div class="bo-down" aria-hidden="true">Insufficient evidence? Use a shorter context. ↓</div>
+      <div class="bo-row"><div class="bo-lv"><b>Bigram</b><span>more general information</span></div><div class="bo-tk"><span class="pa-tok tk-off">I</span><span class="pa-tok tk-cx">drink</span><span class="pa-tok tk-tg">tea</span></div><p class="bo-q">How often does <i>tea</i> follow <i>drink</i>?</p></div>
+      <div class="bo-down" aria-hidden="true">Still insufficient evidence? ↓</div>
+      <div class="bo-row"><div class="bo-lv"><b>Unigram</b><span>most general information</span></div><div class="bo-tk"><span class="pa-tok tk-off">I</span><span class="pa-tok tk-off">drink</span><span class="pa-tok tk-tg">tea</span></div><p class="bo-q">How common is the word <i>tea</i> in general?</p></div>
+      <p class="bo-key"><span class="pa-tok tk-cx">context</span> used <span class="pa-tok tk-off">context</span> dropped <span class="pa-tok tk-tg">tea</span> word to predict</p>
+    </div>
+    <p class="section-lede">Suppose our training corpus contains:</p>
+    <div class="table-wrap bo-wrap">
+      <table class="summary bo-tab">
+        <thead><tr><th>n-gram</th><th>count</th></tr></thead>
+        <tbody>
+          <tr class="bo-zero"><td><i>I drink tea</i></td><td>0</td></tr>
+          <tr><td><i>drink tea</i></td><td>30</td></tr>
+          <tr><td><i>tea</i></td><td>50</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="section-lede">We have never seen <i>I drink tea</i>, but we know that <i>drink tea</i> is a common combination. Instead of assigning zero probability, we use the information from the bigram.</p>
+    <p class="section-lede">This is why it is called <b>backoff</b>: <mark class="qd-t rf-q">we move step by step from more specific to more general information</mark>.</p>
+    <p class="caption-note">💡 In proper probabilistic backoff models (e.g. Katz backoff), the probabilities are discounted and rescaled so that they still sum to 1.</p>
+    <h4 style="margin:1.6rem 0 0.4rem;">2. Interpolation</h4>
+    <p class="section-lede">Interpolation asks a different question: <b>why choose only one source of information when we can use all three?</b> Suppose we have estimated these probabilities:</p>
+    <div class="table-wrap bo-wrap">
+      <table class="summary bo-tab">
+        <thead><tr><th>model</th><th>probability</th></tr></thead>
+        <tbody>
+          <tr><td>trigram: \(P(\text{tea} \mid \text{I drink})\)</td><td>0.20</td></tr>
+          <tr><td>bigram: \(P(\text{tea} \mid \text{drink})\)</td><td>0.30</td></tr>
+          <tr><td>unigram: \(P(\text{tea})\)</td><td>0.05</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="section-lede">Which probability should we trust? Interpolation combines them with a <b>weighted average</b>. The weights \(\lambda\) say how much we trust each model:</p>
+    <div class="ip-bar" role="img" aria-label="Weights: trigram 60%, bigram 30%, unigram 10%"><span class="ip-seg tri" style="flex:60"><span>Trigram</span><b>60%</b></span><span class="ip-seg bi" style="flex:30"><span>Bigram</span><b>30%</b></span><span class="ip-seg uni" style="flex:10"><span>Unigram</span><b>10%</b></span></div>
+    <div class="math-block">\[ P(\text{tea} \mid \text{I drink}) = 0.6 \cdot 0.20 + 0.3 \cdot 0.30 + 0.1 \cdot 0.05 = 0.215 \]</div>
+    <p class="section-lede">We trust the trigram the most, but the bigram and the unigram still influence the prediction. <mark class="qd-t rf-q">Even if the trigram probability is zero, the other two still contribute a positive probability.</mark> In general:</p>
+    <div class="math-block">\[ P(w_i \mid w_{i-2}, w_{i-1}) = \lambda_1 P(w_i \mid w_{i-2}, w_{i-1}) + \lambda_2 P(w_i \mid w_{i-1}) + \lambda_3 P(w_i) \]</div>
+    <h4 style="margin:1.2rem 0 0.3rem; font-size:0.98rem;">Why must the λs sum to 1?</h4>
+    <p class="section-lede">Because we are taking a weighted average of probability distributions: the result must again be a probability distribution. So \(\lambda_1 + \lambda_2 + \lambda_3 = 1\), and each weight must be non-negative.</p>
+    <h4 style="margin:1.2rem 0 0.3rem; font-size:0.98rem;">How do we choose the λs?</h4>
+    <p class="section-lede">We use a <b>development set</b>: text that was not used to count the n-grams. We pick the weights that give the best predictions (e.g. the lowest perplexity) on this separate text.</p>
+    <h4 style="margin:1.2rem 0 0.3rem; font-size:0.98rem;">Try it: choose the weights</h4>
+    <div class="playground ip-play">
+      <div class="beam-control show" style="margin:0;"><label>Trigram weight</label><input type="range" id="ip-tri" min="0" max="100" value="60" step="5"><span class="val" id="ip-tri-val">60%</span></div>
+      <div class="beam-control show" style="margin:0.4rem 0 0;"><label>Bigram weight</label><input type="range" id="ip-bi" min="0" max="40" value="30" step="5"><span class="val" id="ip-bi-val">30%</span></div>
+      <p class="ip-rest">Remaining unigram weight: <b id="ip-uni">10%</b></p>
+      <div class="ip-bar" id="ip-bar"></div>
+      <div class="math-block" id="ip-f"></div>
+      <div class="sa-readout" style="margin-top:0;"><div class="stat"><div class="n" id="ip-p">–</div><div class="l">final probability</div></div></div>
+    </div>
+    <h4 style="margin:1.6rem 0 0.4rem;">3. Witten–Bell smoothing</h4>
+    <p class="section-lede">Witten–Bell fixes a weakness of ordinary interpolation: <b>why should we trust the trigram equally in every context?</b> Consider two histories that both appear 10 times in our corpus, with the words that followed them:</p>
+    <div class="wb-pair"><div class="wb-card"><span class="pa-t">History A: “I drink”</span><div class="wb-chips"><span class="pa-tok">water</span><span class="pa-tok">water</span><span class="pa-tok">water</span><span class="pa-tok">water</span><span class="pa-tok">water</span><span class="pa-tok">water</span><span class="pa-tok">water</span><span class="pa-tok">water</span><span class="pa-tok">water</span><span class="pa-tok">water</span></div><p class="wb-n">total occurrences <b>10</b></p><p class="wb-n">different continuations <b>1</b></p></div><div class="wb-card"><span class="pa-t">History B: “I saw”</span><div class="wb-chips"><span class="pa-tok">John</span><span class="pa-tok">John</span><span class="pa-tok">her</span><span class="pa-tok">him</span><span class="pa-tok">them</span><span class="pa-tok">birds</span><span class="pa-tok">dogs</span><span class="pa-tok">Mary</span><span class="pa-tok">Mary</span><span class="pa-tok">nothing</span></div><p class="wb-n">total occurrences <b>10</b></p><p class="wb-n">different continuations <b>8</b></p></div></div>
+    <p class="section-lede" style="margin-top:1rem;"><mark class="qd-t rf-q">Which history is more likely to be followed by a word that has never followed it before?</mark> Probably <i>I saw</i>. Every time we met <i>I saw</i>, there was a good chance of a different continuation, while <i>I drink</i> was always followed by the same word in this corpus. <mark class="qd-t rf-q">The number of observations is the same, but the predictability is different.</mark> This is the central intuition behind Witten–Bell.</p>
+    <h4 style="margin:1.2rem 0 0.3rem; font-size:0.98rem;">What are \(u(h)\) and \(c(h)\)?</h4>
+    <p class="section-lede">The history \(h\) is the context before the word we want to predict.</p>
+    <div class="table-wrap bo-wrap">
+      <table class="summary bo-tab">
+        <thead><tr><th></th><th><i>I drink</i></th><th><i>I saw</i></th></tr></thead>
+        <tbody>
+          <tr><td>total occurrences \(c(h)\)</td><td>10</td><td>10</td></tr>
+          <tr><td>distinct continuations \(u(h)\)</td><td>1</td><td>8</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="section-lede" style="margin-top:1rem;">Witten–Bell sets the weight of the <b>shorter-context</b> model to</p>
+    <div class="math-block">\[ 1 - \lambda_h = \frac{u(h)}{u(h) + c(h)} \qquad P_{WB}(w \mid h) = \lambda_h \, P_{ML}(w \mid h) + (1 - \lambda_h) \, P_{WB}(w \mid h') \]</div>
+    <p class="section-lede">where \(h'\) is the shorter history (<i>drink</i> instead of <i>I drink</i>).</p>
+    <h4 style="margin:1.2rem 0 0.3rem; font-size:0.98rem;">Why does this formula make sense?</h4>
+    <ul class="concept-list rf-parts">
+      <li>Every new distinct continuation is evidence that the context can produce something we have not seen after it before.</li>
+      <li>Every observation is evidence about the continuations we have already seen.</li>
+      <li>Witten–Bell balances the two: think of \(u(h)\) as extra weight for the chance of discovering new continuations. <mark class="qd-t rf-q">The more diverse the continuations compared with the number of observations, the more weight goes to the shorter context.</mark></li>
     </ul>
+    <div class="wb-pair"><div class="wb-card"><span class="pa-t">History A: “I drink”</span><div class="math-block">\[ 1 - \lambda_h = \frac{1}{1 + 10} = 0.091 \]</div><div class="wb-bar"><span class="wb-cur" style="flex:909">90.9%</span><span class="wb-short" style="flex:91">9.1%</span></div><p class="wb-n">Only <b>9.1%</b> of the weight goes to the shorter context.</p></div><div class="wb-card"><span class="pa-t">History B: “I saw”</span><div class="math-block">\[ 1 - \lambda_h = \frac{8}{8 + 10} = 0.444 \]</div><div class="wb-bar"><span class="wb-cur" style="flex:556">55.6%</span><span class="wb-short" style="flex:444">44.4%</span></div><p class="wb-n"><b>44.4%</b> of the weight goes to the shorter context.</p></div></div>
+    <p class="wb-key"><span class="wb-sw cur"></span> current context \(\lambda_h\) <span class="wb-sw short"></span> shorter context \(1 - \lambda_h\)</p>
   </section>
 
   <!-- ===== PART IV: QUERY LIKELIHOOD ===== -->
